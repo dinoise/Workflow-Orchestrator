@@ -2,6 +2,37 @@
 let currentPage = 1;
 const perPage = 10;
 
+// Dark mode toggle
+const themeToggleBtn = document.getElementById('theme-toggle');
+const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
+const themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
+
+// Check for saved theme preference or default to dark mode
+if (localStorage.getItem('color-theme') === 'light' || (!localStorage.getItem('color-theme') && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+    document.documentElement.classList.remove('dark');
+    themeToggleLightIcon.classList.add('hidden');
+    themeToggleDarkIcon.classList.remove('hidden');
+} else {
+    document.documentElement.classList.add('dark');
+    themeToggleDarkIcon.classList.add('hidden');
+    themeToggleLightIcon.classList.remove('hidden');
+}
+
+themeToggleBtn.addEventListener('click', function() {
+    // Toggle icons
+    themeToggleDarkIcon.classList.toggle('hidden');
+    themeToggleLightIcon.classList.toggle('hidden');
+
+    // Toggle dark mode
+    if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('color-theme', 'light');
+    } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('color-theme', 'dark');
+    }
+});
+
 // DOM elements
 const loading = document.getElementById('loading');
 const error = document.getElementById('error');
@@ -45,6 +76,8 @@ async function fetchExecutions(page = 1) {
         }
 
         const data = await response.json();
+
+        console.log( data )
         currentPage = data.current_page;
 
         renderExecutions(data.items);
@@ -63,7 +96,7 @@ function renderExecutions(executions) {
     if (executions.length === 0) {
         executionsList.innerHTML = `
             <li class="px-6 py-12 text-center">
-                <p class="text-gray-500">No executions found</p>
+                <p class="text-gray-500 dark:text-gray-400">No executions found</p>
             </li>
         `;
         return;
@@ -71,42 +104,42 @@ function renderExecutions(executions) {
 
     executions.forEach(execution => {
         const li = document.createElement('li');
-        li.className = 'hover:bg-gray-50 cursor-pointer transition-colors';
+        li.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors';
         li.onclick = () => goToDetail(execution.id);
 
         const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
         const progressPercentage = execution.progress_percentage || 0;
-        const createdDate = new Date(execution.created_at).toLocaleString();
+        const createdDate = new Date(execution.started_at).toLocaleString();
 
         li.innerHTML = `
             <div class="px-6 py-4">
                 <div class="flex items-center justify-between">
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center space-x-3">
-                            <p class="text-sm font-medium text-gray-900">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">
                                 Execution #${execution.id}
                             </p>
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColor}">
                                 ${execution.execution_status}
                             </span>
                         </div>
-                        <div class="mt-2 flex items-center text-sm text-gray-500">
+                        <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400">
                             <span>Workflow ID: ${execution.workflow_id}</span>
                             ${execution.external_reference_id ? `<span class="mx-2">•</span><span>Ref: ${execution.external_reference_id}</span>` : ''}
                             <span class="mx-2">•</span>
                             <span>${createdDate}</span>
                         </div>
-                        <div class="mt-2 flex items-center text-sm text-gray-500">
+                        <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400">
                             <span>Steps: ${execution.completed_steps}/${execution.total_steps}</span>
-                            ${execution.failed_steps > 0 ? `<span class="mx-2">•</span><span class="text-red-600">Failed: ${execution.failed_steps}</span>` : ''}
+                            ${execution.failed_steps > 0 ? `<span class="mx-2">•</span><span class="text-red-600 dark:text-red-400">Failed: ${execution.failed_steps}</span>` : ''}
                         </div>
                         <!-- Progress bar -->
-                        <div class="mt-2 w-full bg-gray-200 rounded-full h-2">
-                            <div class="bg-blue-600 h-2 rounded-full transition-all" style="width: ${progressPercentage}%"></div>
+                        <div class="mt-2 w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                            <div class="bg-blue-600 dark:bg-blue-500 h-2 rounded-full transition-all" style="width: ${progressPercentage}%"></div>
                         </div>
                     </div>
                     <div class="ml-5 flex-shrink-0">
-                        <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <svg class="h-5 w-5 text-gray-400 dark:text-gray-500" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
                         </svg>
                     </div>

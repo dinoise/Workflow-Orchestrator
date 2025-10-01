@@ -190,24 +190,6 @@ class WorkflowService:
         db.session.commit()
 
     @staticmethod
-    def get_workflow_executions(page: int = 1, per_page: int = 20) -> dict[str, Any]:
-        """Get paginated workflow executions"""
-
-        pagination = WorkflowExecutions.query.order_by(
-            WorkflowExecutions.created_at.desc()
-        ).paginate(page=page, per_page=per_page, error_out=False)
-
-        return {
-            'items': WorkflowExecutionCreateSchema(many=True).dump(pagination.items),
-            'total': pagination.total,
-            'pages': pagination.pages,
-            'current_page': pagination.page,
-            'per_page': pagination.per_page,
-            'has_next': pagination.has_next,
-            'has_prev': pagination.has_prev
-        }
-
-    @staticmethod
     def update_workflow_execution(
         execution_id: int,
         execution_status: str | None = None,
@@ -258,3 +240,20 @@ class WorkflowService:
 
         return WorkflowExecutionCreateSchema(many=False).dump(execution)
 
+    @staticmethod
+    def get_workflow_executions(page: int = 1, per_page: int = 20) -> dict[str, Any]:
+        """Get paginated workflow executions"""
+
+        pagination = WorkflowExecutions.query.order_by(
+            WorkflowExecutions.created_at.desc()
+        ).paginate(page=page, per_page=per_page, error_out=False)
+
+        return {
+            'items': WorkflowExecutionCreateSchema(many=True).dump(pagination.items),
+            'total': pagination.total,
+            'pages': pagination.pages,
+            'current_page': pagination.page,
+            'per_page': pagination.per_page,
+            'has_next': pagination.has_next,
+            'has_prev': pagination.has_prev
+        }
