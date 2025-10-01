@@ -165,8 +165,8 @@ class WorkflowController:
                 # Calculate skipped steps (remaining steps that were cancelled)
                 skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
 
-                # Update workflow execution status to failed
-                progress = ((completed_steps_count + failed_steps_count) / total_steps) * 100
+                # Progress only counts completed steps, not failed or skipped
+                progress = (completed_steps_count / total_steps) * 100
                 WorkflowService.update_workflow_execution(
                     execution_id=execution_id,
                     execution_status='failed',
@@ -201,8 +201,8 @@ class WorkflowController:
                 # Calculate skipped steps (remaining steps that were cancelled)
                 skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
 
-                # Update workflow execution status to failed
-                progress = ((completed_steps_count + failed_steps_count) / total_steps) * 100
+                # Progress only counts completed steps, not failed or skipped
+                progress = (completed_steps_count / total_steps) * 100
                 WorkflowService.update_workflow_execution(
                     execution_id=execution_id,
                     execution_status='failed',
