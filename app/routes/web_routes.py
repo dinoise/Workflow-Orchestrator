@@ -1,7 +1,7 @@
 # ===================================
 # Module and Service Imports
 # ===================================
-from flask import Blueprint, render_template
+from flask import Blueprint, render_template, redirect, url_for
 from werkzeug import Response
 
 # ==============================
@@ -15,9 +15,8 @@ bp = Blueprint('web', __name__)
 
 @bp.route('/')
 def menu():
-    """Redirige a la URL con ID de sesión"""
-
-    return render_template('index.html')
+    """Redirect to executions list"""
+    return redirect(url_for('web.executions'))
 
 @bp.route('/executions')
 def executions():
