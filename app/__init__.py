@@ -1,0 +1,21 @@
+# Flask libraries
+from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+# App
+from config import config_by_name
+
+# Aux libraries
+from os import environ
+
+def create_app(config_name) -> Flask:
+    app = Flask(__name__)
+    app.config.from_object(config_by_name[config_name])
+
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+    # Init the app routes
+    from routes import init_app_routes
+    init_app_routes(app)
+
+    return app
