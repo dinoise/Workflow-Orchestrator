@@ -4,6 +4,12 @@
 flask==3.1.1                   # Web framework
 gunicorn==23.0.0               # Production WSGI HTTP server for Flask apps
 
+##########################
+# Google Cloud SDKs
+##########################
+google-cloud-secret-manager==2.23.0 # Secret Manager client library
+google-cloud-logging==3.10.0        # Cloud Logging client library
+
 ##################
 # Utilities
 ##################
@@ -15,9 +21,9 @@ python-dotenv==1.1.1
 ##########################
 flask-sqlalchemy==3.1.1       # SQLAlchemy integration for Flask
 psycopg2-binary==2.9.10        # PostgreSQL client library (used with SQLAlchemy)
+pymysql==1.1.1                # MySQL client library (used with SQLAlchemy)
 
 ##################
 # Security
 ##################
 cryptography==44.0.3          # Cryptographic recipes and primitives
-
