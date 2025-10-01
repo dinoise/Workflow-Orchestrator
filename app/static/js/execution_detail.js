@@ -166,6 +166,24 @@ function showStepDetails(stepIndex) {
     document.getElementById('detail-started-at').textContent = step.started_at ? new Date(step.started_at).toLocaleString() : 'N/A';
     document.getElementById('detail-completed-at').textContent = step.completed_at ? new Date(step.completed_at).toLocaleString() : 'N/A';
 
+    // Render input data
+    const inputDataEl = document.getElementById('detail-input-data');
+    if (step.input_data && Object.keys(step.input_data).length > 0) {
+        inputDataEl.textContent = JSON.stringify(step.input_data, null, 2);
+    } else {
+        inputDataEl.textContent = 'No input data available';
+        inputDataEl.className = 'text-xs text-gray-500 dark:text-gray-400';
+    }
+
+    // Render output data
+    const outputDataEl = document.getElementById('detail-output-data');
+    if (step.output_data && Object.keys(step.output_data).length > 0) {
+        outputDataEl.textContent = JSON.stringify(step.output_data, null, 2);
+    } else {
+        outputDataEl.textContent = 'No output data available';
+        outputDataEl.className = 'text-xs text-gray-500 dark:text-gray-400';
+    }
+
     // Render logs
     const logsContainer = document.getElementById('step-logs');
     logsContainer.innerHTML = '';
