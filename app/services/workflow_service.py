@@ -100,32 +100,16 @@ class WorkflowService:
         return WorkflowStepSchema(many=False).dump(result)
 
     @staticmethod
-    def update_step_execution_to_running(execution_id: int, step_order: int) -> dict[str, Any]:
-        """Update step execution status to running"""
-
-        step_execution = StepExecutions.query.filter(
-            StepExecutions.execution_id == execution_id,
-            StepExecutions.step_order == step_order
-        ).one()
-
-        step_execution.execution_status = 'running'
-        step_execution.started_at = datetime.now()
-
-        db.session.commit()
-
-        return StepExecutionCreateSchema(many=False).dump(step_execution)
-
-    @staticmethod
     def update_step_execution(
         execution_id: int,
         step_order: int,
-        execution_time_ms: int,
-        n8n_execution_url: str,
         execution_status: str,
-        input_data: dict[str, Any],
-        output_data: dict[str, Any]
+        execution_time_ms: int | None = None,
+        n8n_execution_url: str | None = None,
+        input_data: dict[str, Any] | None = None,
+        output_data: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        """Update step execution status to success"""
+        """Update step execution with flexible parameters"""
 
         step_execution = StepExecutions.query.filter(
             StepExecutions.execution_id == execution_id,
@@ -133,11 +117,24 @@ class WorkflowService:
         ).one()
 
         step_execution.execution_status = execution_status
-        step_execution.completed_at = datetime.now()
-        step_execution.execution_time_ms = execution_time_ms
-        step_execution.n8n_execution_url = n8n_execution_url
-        step_execution.input_data = input_data
-        step_execution.output_data = output_data
+
+        # Set started_at when status changes to running
+        if execution_status == 'running':
+            step_execution.started_at = datetime.now()
+
+        # Set completed_at for terminal states
+        if execution_status in ['success', 'failed', 'cancelled', 'timeout']:
+            step_execution.completed_at = datetime.now()
+
+        # Update optional fields if provided
+        if execution_time_ms is not None:
+            step_execution.execution_time_ms = execution_time_ms
+        if n8n_execution_url is not None:
+            step_execution.n8n_execution_url = n8n_execution_url
+        if input_data is not None:
+            step_execution.input_data = input_data
+        if output_data is not None:
+            step_execution.output_data = output_data
 
         db.session.commit()
 

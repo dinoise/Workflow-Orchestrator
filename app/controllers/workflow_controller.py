@@ -70,7 +70,7 @@ class WorkflowController:
             step_order: int = step["step_order"]
 
             try:
-                step_execution = WorkflowService.update_step_execution_to_running(execution_id, step_order)
+                step_execution = WorkflowService.update_step_execution(execution_id, step_order, 'running')
             except Exception as e:
                 print(e)
                 return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
@@ -96,8 +96,8 @@ class WorkflowController:
                 res_json = n8n_res.json()
 
                 WorkflowService.update_step_execution(
-                    execution_id, step_order, execution_time_ms,
-                    n8n_workflow_url, "success", data, res_json
+                    execution_id, step_order, "success",
+                    execution_time_ms, n8n_workflow_url, data, res_json
                 )
 
                 WorkflowService.create_step_execution_log(
@@ -117,8 +117,8 @@ class WorkflowController:
                     error_response = {"error": str(e)}
 
                 WorkflowService.update_step_execution(
-                    execution_id, step_order, execution_time_ms,
-                    n8n_workflow_url, "failed", data, error_response
+                    execution_id, step_order, "failed",
+                    execution_time_ms, n8n_workflow_url, data, error_response
                 )
 
                 WorkflowService.create_step_execution_log(
@@ -134,8 +134,8 @@ class WorkflowController:
                 execution_time_ms = int((time.time() - start_time) * 1000)
 
                 WorkflowService.update_step_execution(
-                    execution_id, step_order, execution_time_ms,
-                    n8n_workflow_url, "failed", data, {"error": str(e)}
+                    execution_id, step_order, "failed",
+                    execution_time_ms, n8n_workflow_url, data, {"error": str(e)}
                 )
 
                 WorkflowService.create_step_execution_log(
