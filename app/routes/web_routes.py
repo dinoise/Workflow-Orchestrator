@@ -15,6 +15,11 @@ bp = Blueprint('web', __name__)
 
 @bp.route('/')
 def menu():
-    """Redirige a la URL con ID de sesión"""    
-    
+    """Redirige a la URL con ID de sesión"""
+
     return render_template('index.html')
+
+@bp.route('/executions')
+def executions():
+    """Workflow executions list page"""
+    return render_template('executions.html')

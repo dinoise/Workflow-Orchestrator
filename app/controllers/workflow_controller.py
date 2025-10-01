@@ -11,6 +11,19 @@ from services import WorkflowService
 class WorkflowController:
 
     @staticmethod
+    def get_executions() -> tuple[Response, HTTPStatus]:
+        """Get paginated workflow executions"""
+        try:
+            page = request.args.get('page', 1, type=int)
+            per_page = request.args.get('per_page', 10, type=int)
+
+            result = WorkflowService.get_workflow_executions(page, per_page)
+            return jsonify(result), HTTPStatus.OK
+        except Exception as e:
+            print(e)
+            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+
+    @staticmethod
     def init_flow() -> tuple[Response, HTTPStatus]:
         if not request.is_json:
             return jsonify({

@@ -20,7 +20,12 @@ from controllers import WorkflowController
 # Application Routes
 # ==============================
 
+@bp.route('/api/workflow-executions', methods=['GET'])
+def get_executions() -> tuple[Response, HTTPStatus]:
+    """Get paginated workflow executions"""
+    return WorkflowController.get_executions()
+
 @bp.route('/api/trigger-workflow', methods=['POST'])
 def init_flow() -> tuple[Response, HTTPStatus]:
-    """ """    
+    """ """
     return WorkflowController.init_flow()
