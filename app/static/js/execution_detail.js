@@ -93,7 +93,7 @@ function renderExecutionInfo(execution) {
     document.getElementById('exec-id').textContent = execution.id;
     document.getElementById('exec-workflow-id').textContent = execution.workflow_id;
     document.getElementById('exec-reference').textContent = execution.external_reference_id || 'N/A';
-    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'Not started';
+    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'No iniciado';
 
     const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
     const statusBadge = document.getElementById('exec-status');
@@ -175,7 +175,7 @@ function showStepDetails(stepIndex) {
     if (step.input_data && Object.keys(step.input_data).length > 0) {
         inputDataEl.textContent = JSON.stringify(step.input_data, null, 2);
     } else {
-        inputDataEl.textContent = 'No input data available';
+        inputDataEl.textContent = 'No hay datos de entrada disponibles';
         inputDataEl.className = 'text-xs text-gray-500 dark:text-gray-400';
     }
 
@@ -184,7 +184,7 @@ function showStepDetails(stepIndex) {
     if (step.output_data && Object.keys(step.output_data).length > 0) {
         outputDataEl.textContent = JSON.stringify(step.output_data, null, 2);
     } else {
-        outputDataEl.textContent = 'No output data available';
+        outputDataEl.textContent = 'No hay datos de salida disponibles';
         outputDataEl.className = 'text-xs text-gray-500 dark:text-gray-400';
     }
 
@@ -205,7 +205,7 @@ function showStepDetails(stepIndex) {
             logsContainer.appendChild(logDiv);
         });
     } else {
-        logsContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm">No logs available</p>';
+        logsContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm">No hay registros disponibles</p>';
     }
 
     stepDetails.classList.remove('hidden');
