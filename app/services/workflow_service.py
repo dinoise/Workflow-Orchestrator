@@ -245,11 +245,13 @@ class WorkflowService:
         """Get paginated workflow executions"""
 
         pagination = WorkflowExecutions.query.order_by(
-            WorkflowExecutions.created_at.desc()
+            WorkflowExecutions.id.desc()
         ).paginate(page=page, per_page=per_page, error_out=False)
 
+        items = WorkflowExecutionCreateSchema(many=True).dump(pagination.items)
+
         return {
-            'items': WorkflowExecutionCreateSchema(many=True).dump(pagination.items),
+            'items': items,
             'total': pagination.total,
             'pages': pagination.pages,
             'current_page': pagination.page,
