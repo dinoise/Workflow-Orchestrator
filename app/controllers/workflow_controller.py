@@ -141,6 +141,15 @@ class WorkflowController:
 
                 # Cancel remaining steps
                 WorkflowService.cancel_remaining_steps(execution_id, step_order)
+
+                # Update workflow execution status to failed
+                WorkflowService.update_workflow_execution(
+                    execution_id=execution_id,
+                    execution_status='failed',
+                    failed_steps=1,
+                    error_message=f"Workflow stopped at step {step_order}: {str(e)}"
+                )
+
                 return jsonify({"message": "Flujo completado con errores", "failed_step": step_order}), HTTPStatus.FAILED_DEPENDENCY
 
             except Exception as e:
@@ -158,7 +167,23 @@ class WorkflowController:
 
                 # Cancel remaining steps
                 WorkflowService.cancel_remaining_steps(execution_id, step_order)
+
+                # Update workflow execution status to failed
+                WorkflowService.update_workflow_execution(
+                    execution_id=execution_id,
+                    execution_status='failed',
+                    failed_steps=1,
+                    error_message=f"Workflow stopped at step {step_order}: {str(e)}"
+                )
+
                 return jsonify({"message": "Flujo completado con errores", "failed_step": step_order}), HTTPStatus.FAILED_DEPENDENCY
 
+
+        # Update workflow execution status to completed
+        WorkflowService.update_workflow_execution(
+            execution_id=execution_id,
+            execution_status='completed',
+            completed_steps=total_steps
+        )
 
         return jsonify({"message": "Flujo completado sin errores"}), HTTPStatus.OK

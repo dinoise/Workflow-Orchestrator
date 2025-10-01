@@ -207,3 +207,54 @@ class WorkflowService:
             'has_prev': pagination.has_prev
         }
 
+    @staticmethod
+    def update_workflow_execution(
+        execution_id: int,
+        execution_status: str | None = None,
+        completed_steps: int | None = None,
+        failed_steps: int | None = None,
+        skipped_steps: int | None = None,
+        execution_time_ms: int | None = None,
+        error_code: str | None = None,
+        error_message: str | None = None,
+        progress_percentage: float | None = None
+    ) -> dict[str, Any]:
+        """Update workflow execution with flexible parameters"""
+
+        execution = WorkflowExecutions.query.filter(
+            WorkflowExecutions.id == execution_id
+        ).one()
+
+        # Update fields if provided
+        if execution_status is not None:
+            execution.execution_status = execution_status
+
+        if completed_steps is not None:
+            execution.completed_steps = completed_steps
+
+        if failed_steps is not None:
+            execution.failed_steps = failed_steps
+
+        if skipped_steps is not None:
+            execution.skipped_steps = skipped_steps
+
+        if execution_time_ms is not None:
+            execution.execution_time_ms = execution_time_ms
+
+        if error_code is not None:
+            execution.error_code = error_code
+
+        if error_message is not None:
+            execution.error_message = error_message
+
+        if progress_percentage is not None:
+            execution.progress_percentage = progress_percentage
+
+        # Set completed_at for terminal states
+        if execution_status in ['completed', 'failed', 'cancelled', 'timeout']:
+            execution.completed_at = datetime.now()
+
+        db.session.commit()
+
+        return WorkflowExecutionCreateSchema(many=False).dump(execution)
+
