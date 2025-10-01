@@ -23,7 +23,7 @@ class StepExecutions(db.Model):
     error_stack_trace = db.Column(Text, comment='Stack trace para debugging')
     input_data = db.Column(db.JSON, comment='Datos de entrada del paso')
     output_data = db.Column(db.JSON, comment='Datos de salida del paso')
-    n8n_execution_id = db.Column(db.String(100), nullable=True, comment='ID de ejecución en n8n')
+    n8n_execution_url = db.Column(db.String(100), nullable=True, comment='URL de ejecución en n8n')
     performance_metrics = db.Column(db.JSON, comment='Métricas de rendimiento adicionales')
     created_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -35,7 +35,7 @@ class StepExecutions(db.Model):
         Index('idx_step_status_date', 'step_id', 'execution_status', 'started_at'),
         Index('idx_status_created', 'execution_status', 'created_at'),
         Index('idx_error_code', 'error_code', 'created_at'),
-        Index('idx_n8n_execution', 'n8n_execution_id'),
+        Index('idx_n8n_execution', 'n8n_execution_url'),
         Index('idx_execution_time', 'execution_time_ms'),
         Index('idx_performance', 'step_id', 'execution_status', 'execution_time_ms', 'retry_count'),
 

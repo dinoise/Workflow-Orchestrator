@@ -28,9 +28,9 @@ class WorkflowExecutions(db.Model):
     retry_count = db.Column(db.SmallInteger, default=0)
     execution_metadata = db.Column(db.JSON, comment='Datos adicionales de contexto')
     tags = db.Column(db.JSON, comment='Etiquetas para filtrado y búsqueda')
-    created_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.TIMESTAMP, default=datetime.now(), nullable=False)
     created_by = db.Column(db.String(100))
-    updated_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.TIMESTAMP, default=datetime.now(), onupdate=datetime.now(), nullable=False)
 
     __table_args__ = (
         # Índices para consultas de alto rendimiento
