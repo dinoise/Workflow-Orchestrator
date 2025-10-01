@@ -1,4 +1,4 @@
-from app import db
+from extensions import db
 from sqlalchemy import Index, Text, Enum, ForeignKey, DECIMAL
 from datetime import datetime
 
@@ -26,7 +26,7 @@ class WorkflowExecutions(db.Model):
     error_code = db.Column(db.String(50), nullable=True)
     error_message = db.Column(Text)
     retry_count = db.Column(db.SmallInteger, default=0)
-    metadata = db.Column(db.JSON, comment='Datos adicionales de contexto')
+    execution_metadata = db.Column(db.JSON, comment='Datos adicionales de contexto')
     tags = db.Column(db.JSON, comment='Etiquetas para filtrado y búsqueda')
     created_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, nullable=False)
     created_by = db.Column(db.String(100))

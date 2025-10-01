@@ -1,0 +1,26 @@
+# ===================================
+# Module and Service Imports
+# ===================================
+from http import HTTPStatus
+from flask import Blueprint, render_template
+from flask.wrappers import Response
+from werkzeug import Response
+
+# ==============================
+# Blueprint Configuration
+# ==============================
+bp = Blueprint('workflows', __name__)
+
+# ==============================
+# Application Routes
+# ==============================
+from controllers import WorkflowController
+
+# ==============================
+# Application Routes
+# ==============================
+
+@bp.route('/api/trigger-workflow', methods=['POST'])
+def init_flow() -> tuple[Response, HTTPStatus]:
+    """ """    
+    return WorkflowController.init_flow()

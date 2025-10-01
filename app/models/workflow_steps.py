@@ -1,4 +1,4 @@
-from app import db
+from extensions import db
 from sqlalchemy import Index, Text, Enum
 from datetime import datetime
 
@@ -28,7 +28,7 @@ class WorkflowSteps(db.Model):
 
     __table_args__ = (
         # Índice único para ID de n8n
-        db.UniqueConstraint('n8n_workflow_id', name='unq_n8n_id'),
+        db.UniqueConstraint('n8n_workflow_url', name='unq_n8n_url'),
 
         # Índices para búsquedas y filtros
         Index('idx_step_type_active', 'step_type', 'is_active'),

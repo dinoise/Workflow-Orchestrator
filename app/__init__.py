@@ -1,18 +1,15 @@
 # Flask libraries
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 # App
 from config import current_config
+from extensions import db
 
 # Aux libraries
 from urllib.parse import quote_plus
 
 from utils import get_secret
-
-# Solo una instancia de SQLAlchemy
-db = SQLAlchemy()
 
 def create_app() -> Flask:
     app = Flask(__name__)
