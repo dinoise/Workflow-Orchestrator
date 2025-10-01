@@ -23,3 +23,8 @@ def menu():
 def executions():
     """Workflow executions list page"""
     return render_template('executions.html')
+
+@bp.route('/executions/<int:execution_id>')
+def execution_detail(execution_id: int):
+    """Workflow execution detail page"""
+    return render_template('execution_detail.html', execution_id=execution_id)

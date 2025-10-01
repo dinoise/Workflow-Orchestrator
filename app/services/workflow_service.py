@@ -259,3 +259,34 @@ class WorkflowService:
             'has_next': pagination.has_next,
             'has_prev': pagination.has_prev
         }
+
+    @staticmethod
+    def get_execution_detail(execution_id: int) -> dict[str, Any]:
+        """Get execution detail with all steps and logs"""
+
+        # Get execution
+        execution = WorkflowExecutions.query.filter(
+            WorkflowExecutions.id == execution_id
+        ).one()
+
+        # Get all step executions ordered by step_order
+        step_executions = StepExecutions.query.filter(
+            StepExecutions.execution_id == execution_id
+        ).order_by(StepExecutions.step_order.asc()).all()
+
+        # Get logs for each step
+        steps_with_logs = []
+        for step_exec in step_executions:
+            logs = StepExecutionLogs.query.filter(
+                StepExecutionLogs.step_execution_id == step_exec.id
+            ).order_by(StepExecutionLogs.created_at.asc()).all()
+
+            steps_with_logs.append({
+                'step_execution': StepExecutionCreateSchema(many=False).dump(step_exec),
+                'logs': [{'id': log.id, 'log_level': log.log_level, 'log_message': log.log_message, 'created_at': log.created_at.isoformat()} for log in logs]
+            })
+
+        return {
+            'execution': WorkflowExecutionCreateSchema(many=False).dump(execution),
+            'steps': steps_with_logs
+        }

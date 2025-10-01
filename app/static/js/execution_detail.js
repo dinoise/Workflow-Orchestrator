@@ -1,0 +1,220 @@
+// Dark mode toggle
+const themeToggleBtn = document.getElementById('theme-toggle');
+const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
+const themeToggleLightIcon = document.getElementById('theme-toggle-light-icon');
+
+if (localStorage.getItem('color-theme') === 'light' || (!localStorage.getItem('color-theme') && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+    document.documentElement.classList.remove('dark');
+    themeToggleLightIcon.classList.add('hidden');
+    themeToggleDarkIcon.classList.remove('hidden');
+} else {
+    document.documentElement.classList.add('dark');
+    themeToggleDarkIcon.classList.add('hidden');
+    themeToggleLightIcon.classList.remove('hidden');
+}
+
+themeToggleBtn.addEventListener('click', function() {
+    themeToggleDarkIcon.classList.toggle('hidden');
+    themeToggleLightIcon.classList.toggle('hidden');
+
+    if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('color-theme', 'light');
+    } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('color-theme', 'dark');
+    }
+});
+
+// DOM Elements
+const loading = document.getElementById('loading');
+const error = document.getElementById('error');
+const errorMessage = document.getElementById('error-message');
+const content = document.getElementById('content');
+const stepper = document.getElementById('stepper');
+const stepDetails = document.getElementById('step-details');
+const closeDetailsBtn = document.getElementById('close-details');
+
+// Status colors
+const statusColors = {
+    'pending': 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    'queued': 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+    'running': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
+    'success': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+    'completed': 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+    'failed': 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+    'cancelled': 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    'timeout': 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400',
+    'skipped': 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+    'paused': 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400'
+};
+
+// Log level colors
+const logLevelColors = {
+    'debug': 'text-gray-600 dark:text-gray-400',
+    'info': 'text-blue-600 dark:text-blue-400',
+    'warning': 'text-yellow-600 dark:text-yellow-400',
+    'error': 'text-red-600 dark:text-red-400',
+    'critical': 'text-red-800 dark:text-red-300'
+};
+
+let executionData = null;
+
+// Fetch execution detail
+async function fetchExecutionDetail() {
+    try {
+        showLoading();
+        hideError();
+
+        const response = await fetch(`/api/workflow-executions/${EXECUTION_ID}`);
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        executionData = data;
+
+        renderExecutionInfo(data.execution);
+        renderStepper(data.steps);
+
+        showContent();
+    } catch (err) {
+        showError(err.message);
+    }
+}
+
+// Render execution info
+function renderExecutionInfo(execution) {
+    document.getElementById('exec-id').textContent = execution.id;
+    document.getElementById('exec-workflow-id').textContent = execution.workflow_id;
+    document.getElementById('exec-reference').textContent = execution.external_reference_id || 'N/A';
+    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString() : 'Not started';
+
+    const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
+    const statusBadge = document.getElementById('exec-status');
+    statusBadge.className = `px-3 py-1 rounded-full text-sm font-medium ${statusColor}`;
+    statusBadge.textContent = execution.execution_status;
+
+    const progress = execution.progress_percentage || 0;
+    document.getElementById('exec-progress').textContent = `${progress.toFixed(1)}%`;
+    document.getElementById('exec-progress-bar').style.width = `${progress}%`;
+    document.getElementById('exec-completed').textContent = execution.completed_steps || 0;
+    document.getElementById('exec-failed').textContent = execution.failed_steps || 0;
+    document.getElementById('exec-skipped').textContent = execution.skipped_steps || 0;
+}
+
+// Render stepper
+function renderStepper(steps) {
+    stepper.innerHTML = '';
+
+    steps.forEach((stepData, index) => {
+        const step = stepData.step_execution;
+        const isLast = index === steps.length - 1;
+
+        // Step status icon and color
+        let stepIcon = '';
+        let stepColor = 'text-gray-500 dark:text-gray-400';
+
+        if (step.execution_status === 'success') {
+            stepIcon = '<svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" viewBox="0 0 16 12"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 5.917 5.724 10.5 15 1.5"/></svg>';
+            stepColor = 'text-green-600 dark:text-green-500';
+        } else if (step.execution_status === 'failed') {
+            stepIcon = '<svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" viewBox="0 0 14 14"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 1 6 6m0 0 6 6M7 7l6-6M7 7l-6 6"/></svg>';
+            stepColor = 'text-red-600 dark:text-red-500';
+        } else if (step.execution_status === 'running') {
+            stepIcon = '<div class="w-2.5 h-2.5 bg-current rounded-full animate-pulse"></div>';
+            stepColor = 'text-yellow-600 dark:text-yellow-500';
+        } else if (step.execution_status === 'cancelled' || step.execution_status === 'skipped') {
+            stepIcon = '<span class="text-xs">⊘</span>';
+            stepColor = 'text-gray-400 dark:text-gray-600';
+        } else {
+            stepIcon = `<span class="text-xs">${step.step_order}</span>`;
+        }
+
+        const li = document.createElement('li');
+        li.className = `flex items-center ${!isLast ? 'w-full' : ''} cursor-pointer hover:opacity-80 transition-opacity`;
+        li.onclick = () => showStepDetails(index);
+
+        li.innerHTML = `
+            <div class="flex items-center ${stepColor}">
+                <span class="flex items-center justify-center w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-full lg:h-12 lg:w-12 shrink-0">
+                    ${stepIcon}
+                </span>
+                <span class="ml-2 text-sm font-medium">${step.step_order}</span>
+            </div>
+            ${!isLast ? `<div class="w-full bg-gray-200 dark:bg-gray-700 h-0.5 mx-4"></div>` : ''}
+        `;
+
+        stepper.appendChild(li);
+    });
+}
+
+// Show step details
+function showStepDetails(stepIndex) {
+    const stepData = executionData.steps[stepIndex];
+    const step = stepData.step_execution;
+
+    document.getElementById('detail-step-order').textContent = step.step_order;
+
+    const statusColor = statusColors[step.execution_status] || 'bg-gray-100 text-gray-800';
+    const statusBadge = document.getElementById('detail-status');
+    statusBadge.className = `inline-block px-2 py-1 rounded text-xs font-medium ${statusColor}`;
+    statusBadge.textContent = step.execution_status;
+
+    document.getElementById('detail-execution-time').textContent = step.execution_time_ms ? `${step.execution_time_ms} ms` : 'N/A';
+    document.getElementById('detail-started-at').textContent = step.started_at ? new Date(step.started_at).toLocaleString() : 'N/A';
+    document.getElementById('detail-completed-at').textContent = step.completed_at ? new Date(step.completed_at).toLocaleString() : 'N/A';
+
+    // Render logs
+    const logsContainer = document.getElementById('step-logs');
+    logsContainer.innerHTML = '';
+
+    if (stepData.logs && stepData.logs.length > 0) {
+        stepData.logs.forEach(log => {
+            const logDiv = document.createElement('div');
+            const logColor = logLevelColors[log.log_level] || 'text-gray-600';
+            logDiv.className = `text-sm ${logColor}`;
+            logDiv.innerHTML = `
+                <span class="font-medium uppercase">[${log.log_level}]</span>
+                <span>${log.log_message}</span>
+                <span class="text-xs text-gray-500 dark:text-gray-400 ml-2">${new Date(log.created_at).toLocaleTimeString()}</span>
+            `;
+            logsContainer.appendChild(logDiv);
+        });
+    } else {
+        logsContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm">No logs available</p>';
+    }
+
+    stepDetails.classList.remove('hidden');
+    stepDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// Close step details
+closeDetailsBtn.addEventListener('click', () => {
+    stepDetails.classList.add('hidden');
+});
+
+// UI state functions
+function showLoading() {
+    loading.classList.remove('hidden');
+    content.classList.add('hidden');
+}
+
+function showContent() {
+    loading.classList.add('hidden');
+    content.classList.remove('hidden');
+}
+
+function showError(message) {
+    loading.classList.add('hidden');
+    error.classList.remove('hidden');
+    errorMessage.textContent = message;
+}
+
+function hideError() {
+    error.classList.add('hidden');
+}
+
+// Initialize
+fetchExecutionDetail();

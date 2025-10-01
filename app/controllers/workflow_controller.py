@@ -24,6 +24,16 @@ class WorkflowController:
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
     @staticmethod
+    def get_execution_detail(execution_id: int) -> tuple[Response, HTTPStatus]:
+        """Get execution detail with steps and logs"""
+        try:
+            result = WorkflowService.get_execution_detail(execution_id)
+            return jsonify(result), HTTPStatus.OK
+        except Exception as e:
+            print(e)
+            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+
+    @staticmethod
     def init_flow() -> tuple[Response, HTTPStatus]:
         if not request.is_json:
             return jsonify({

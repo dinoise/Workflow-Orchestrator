@@ -174,9 +174,7 @@ function updatePagination(data) {
 
 // Navigation functions
 function goToDetail(executionId) {
-    // TODO: Navigate to detail page when implemented
-    console.log(`Navigate to execution detail: ${executionId}`);
-    // window.location.href = `/executions/${executionId}`;
+    window.location.href = `/executions/${executionId}`;
 }
 
 function goToPrevPage() {
