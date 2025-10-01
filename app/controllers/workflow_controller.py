@@ -78,6 +78,11 @@ class WorkflowController:
                 print(e)
                 return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
+        # Initialize counters
+        completed_steps_count = 0
+        failed_steps_count = 0
+        skipped_steps_count = 0
+
         for step in steps_order:
             step_id: int = step["step_id"]
             step_order: int = step["step_order"]
@@ -117,6 +122,18 @@ class WorkflowController:
                     execution_id, step_order, "info",
                     f"Step completed successfully in {execution_time_ms}ms"
                 )
+
+                # Increment completed steps counter
+                completed_steps_count += 1
+
+                # Update workflow execution progress
+                progress = (completed_steps_count / total_steps) * 100
+                WorkflowService.update_workflow_execution(
+                    execution_id=execution_id,
+                    completed_steps=completed_steps_count,
+                    progress_percentage=progress
+                )
+
             except requests.RequestException as e:
                 execution_time_ms = int((time.time() - start_time) * 1000)
 
@@ -139,14 +156,24 @@ class WorkflowController:
                     f"Step failed after {execution_time_ms}ms: {str(e)}"
                 )
 
+                # Increment failed steps counter
+                failed_steps_count += 1
+
                 # Cancel remaining steps
                 WorkflowService.cancel_remaining_steps(execution_id, step_order)
 
+                # Calculate skipped steps (remaining steps that were cancelled)
+                skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
+
                 # Update workflow execution status to failed
+                progress = ((completed_steps_count + failed_steps_count) / total_steps) * 100
                 WorkflowService.update_workflow_execution(
                     execution_id=execution_id,
                     execution_status='failed',
-                    failed_steps=1,
+                    completed_steps=completed_steps_count,
+                    failed_steps=failed_steps_count,
+                    skipped_steps=skipped_steps_count,
+                    progress_percentage=progress,
                     error_message=f"Workflow stopped at step {step_order}: {str(e)}"
                 )
 
@@ -165,14 +192,24 @@ class WorkflowController:
                     f"Step failed after {execution_time_ms}ms: {str(e)}"
                 )
 
+                # Increment failed steps counter
+                failed_steps_count += 1
+
                 # Cancel remaining steps
                 WorkflowService.cancel_remaining_steps(execution_id, step_order)
 
+                # Calculate skipped steps (remaining steps that were cancelled)
+                skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
+
                 # Update workflow execution status to failed
+                progress = ((completed_steps_count + failed_steps_count) / total_steps) * 100
                 WorkflowService.update_workflow_execution(
                     execution_id=execution_id,
                     execution_status='failed',
-                    failed_steps=1,
+                    completed_steps=completed_steps_count,
+                    failed_steps=failed_steps_count,
+                    skipped_steps=skipped_steps_count,
+                    progress_percentage=progress,
                     error_message=f"Workflow stopped at step {step_order}: {str(e)}"
                 )
 
@@ -183,7 +220,10 @@ class WorkflowController:
         WorkflowService.update_workflow_execution(
             execution_id=execution_id,
             execution_status='completed',
-            completed_steps=total_steps
+            completed_steps=completed_steps_count,
+            failed_steps=failed_steps_count,
+            skipped_steps=skipped_steps_count,
+            progress_percentage=100.0
         )
 
         return jsonify({"message": "Flujo completado sin errores"}), HTTPStatus.OK
