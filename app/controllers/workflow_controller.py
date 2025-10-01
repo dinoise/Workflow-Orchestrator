@@ -125,7 +125,11 @@ class WorkflowController:
                     execution_id, step_order, "error",
                     f"Step failed after {execution_time_ms}ms: {str(e)}"
                 )
-                
+
+                # Cancel remaining steps
+                WorkflowService.cancel_remaining_steps(execution_id, step_order)
+                return jsonify({"error": "Workflow execution failed", "failed_step": step_order}), HTTPStatus.INTERNAL_SERVER_ERROR
+
             except Exception as e:
                 execution_time_ms = int((time.time() - start_time) * 1000)
 
@@ -138,6 +142,10 @@ class WorkflowController:
                     execution_id, step_order, "error",
                     f"Step failed after {execution_time_ms}ms: {str(e)}"
                 )
+
+                # Cancel remaining steps
+                WorkflowService.cancel_remaining_steps(execution_id, step_order)
+                return jsonify({"error": "Workflow execution failed", "failed_step": step_order}), HTTPStatus.INTERNAL_SERVER_ERROR
 
 
         return jsonify({"dummy": "lol"}), HTTPStatus.OK

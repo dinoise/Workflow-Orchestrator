@@ -169,3 +169,26 @@ class WorkflowService:
 
         return StepExecutionLogCreateSchema(many=False).dump(log)
 
+    @staticmethod
+    def cancel_remaining_steps(execution_id: int, from_step_order: int) -> None:
+        """Cancel all pending steps after a failed step"""
+
+        cancelled_steps = StepExecutions.query.filter(
+            StepExecutions.execution_id == execution_id,
+            StepExecutions.step_order > from_step_order,
+            StepExecutions.execution_status == 'pending'
+        ).all()
+
+        for step_exec in cancelled_steps:
+            step_exec.execution_status = 'cancelled'
+
+            # Create log for cancelled step
+            log = StepExecutionLogs(
+                step_execution_id=step_exec.id,
+                log_level='warning',
+                log_message=f'Step cancelled due to failure in step {from_step_order}'
+            )
+            db.session.add(log)
+
+        db.session.commit()
+
