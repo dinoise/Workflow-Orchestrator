@@ -1,3 +1,7 @@
+// Timezone configuration
+const TIMEZONE = 'America/Mexico_City';
+const LOCALE = 'es-MX';
+
 // Dark mode toggle
 const themeToggleBtn = document.getElementById('theme-toggle');
 const themeToggleDarkIcon = document.getElementById('theme-toggle-dark-icon');
@@ -89,7 +93,7 @@ function renderExecutionInfo(execution) {
     document.getElementById('exec-id').textContent = execution.id;
     document.getElementById('exec-workflow-id').textContent = execution.workflow_id;
     document.getElementById('exec-reference').textContent = execution.external_reference_id || 'N/A';
-    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString() : 'Not started';
+    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'Not started';
 
     const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
     const statusBadge = document.getElementById('exec-status');
@@ -163,8 +167,8 @@ function showStepDetails(stepIndex) {
     statusBadge.textContent = step.execution_status;
 
     document.getElementById('detail-execution-time').textContent = step.execution_time_ms ? `${step.execution_time_ms} ms` : 'N/A';
-    document.getElementById('detail-started-at').textContent = step.started_at ? new Date(step.started_at).toLocaleString() : 'N/A';
-    document.getElementById('detail-completed-at').textContent = step.completed_at ? new Date(step.completed_at).toLocaleString() : 'N/A';
+    document.getElementById('detail-started-at').textContent = step.started_at ? new Date(step.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'N/A';
+    document.getElementById('detail-completed-at').textContent = step.completed_at ? new Date(step.completed_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'N/A';
 
     // Render input data
     const inputDataEl = document.getElementById('detail-input-data');
@@ -196,7 +200,7 @@ function showStepDetails(stepIndex) {
             logDiv.innerHTML = `
                 <span class="font-medium uppercase">[${log.log_level}]</span>
                 <span>${log.log_message}</span>
-                <span class="text-xs text-gray-500 dark:text-gray-400 ml-2">${new Date(log.created_at).toLocaleTimeString()}</span>
+                <span class="text-xs text-gray-500 dark:text-gray-400 ml-2">${new Date(log.created_at).toLocaleTimeString(LOCALE, { timeZone: TIMEZONE })}</span>
             `;
             logsContainer.appendChild(logDiv);
         });

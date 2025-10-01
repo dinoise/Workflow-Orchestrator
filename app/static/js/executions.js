@@ -109,7 +109,7 @@ function renderExecutions(executions) {
 
         const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
         const progressPercentage = execution.progress_percentage || 0;
-        const createdDate = new Date(execution.started_at).toLocaleString();
+        const createdDate = new Date(execution.started_at).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
 
         li.innerHTML = `
             <div class="px-6 py-4">

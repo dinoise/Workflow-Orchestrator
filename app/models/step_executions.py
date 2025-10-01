@@ -1,6 +1,7 @@
 from extensions import db
 from sqlalchemy import Index, Text, Enum, ForeignKey
 from datetime import datetime
+from utils.utils import CDMX_TZ
 
 class StepExecutions(db.Model):
     """Model for the table step_executions"""
@@ -25,8 +26,8 @@ class StepExecutions(db.Model):
     output_data = db.Column(db.JSON, comment='Datos de salida del paso')
     n8n_execution_url = db.Column(db.String(100), nullable=True, comment='URL de ejecución en n8n')
     performance_metrics = db.Column(db.JSON, comment='Métricas de rendimiento adicionales')
-    created_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.TIMESTAMP, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    created_at = db.Column(db.TIMESTAMP, default=lambda: datetime.now(CDMX_TZ), nullable=False)
+    updated_at = db.Column(db.TIMESTAMP, default=lambda: datetime.now(CDMX_TZ), onupdate=lambda: datetime.now(CDMX_TZ), nullable=False)
 
     __table_args__ = (
         # Índices críticos para rendimiento

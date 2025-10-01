@@ -5,6 +5,7 @@ from schemas import WorkflowsSchema, WorkflowTotalStepsSchema, WorkflowStepsOrde
 from extensions import db
 from typing import Any
 from datetime import datetime
+from utils.utils import CDMX_TZ
 
 class WorkflowService:
 
@@ -64,7 +65,7 @@ class WorkflowService:
             total_steps=total_steps,
             completed_steps=0,
             failed_steps=0,
-            started_at=datetime.now(),
+            started_at=datetime.now(CDMX_TZ),
             created_by='system',
             execution_metadata=data
         )
@@ -120,11 +121,11 @@ class WorkflowService:
 
         # Set started_at when status changes to running
         if execution_status == 'running':
-            step_execution.started_at = datetime.now()
+            step_execution.started_at = datetime.now(CDMX_TZ)
 
         # Set completed_at for terminal states
         if execution_status in ['success', 'failed', 'cancelled', 'timeout']:
-            step_execution.completed_at = datetime.now()
+            step_execution.completed_at = datetime.now(CDMX_TZ)
 
         # Update optional fields if provided
         if execution_time_ms is not None:
@@ -234,7 +235,7 @@ class WorkflowService:
 
         # Set completed_at for terminal states
         if execution_status in ['completed', 'failed', 'cancelled', 'timeout']:
-            execution.completed_at = datetime.now()
+            execution.completed_at = datetime.now(CDMX_TZ)
 
         db.session.commit()
 

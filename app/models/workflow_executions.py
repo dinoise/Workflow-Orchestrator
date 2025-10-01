@@ -1,6 +1,7 @@
 from extensions import db
 from sqlalchemy import Index, Text, Enum, ForeignKey, DECIMAL
 from datetime import datetime
+from utils.utils import CDMX_TZ
 
 class WorkflowExecutions(db.Model):
     """Model for the table workflow_executions"""
@@ -28,9 +29,9 @@ class WorkflowExecutions(db.Model):
     retry_count = db.Column(db.SmallInteger, default=0)
     execution_metadata = db.Column(db.JSON, comment='Datos adicionales de contexto')
     tags = db.Column(db.JSON, comment='Etiquetas para filtrado y búsqueda')
-    created_at = db.Column(db.TIMESTAMP, default=datetime.now(), nullable=False)
+    created_at = db.Column(db.TIMESTAMP, default=lambda: datetime.now(CDMX_TZ), nullable=False)
     created_by = db.Column(db.String(100))
-    updated_at = db.Column(db.TIMESTAMP, default=datetime.now(), onupdate=datetime.now(), nullable=False)
+    updated_at = db.Column(db.TIMESTAMP, default=lambda: datetime.now(CDMX_TZ), onupdate=lambda: datetime.now(CDMX_TZ), nullable=False)
 
     __table_args__ = (
         # Índices para consultas de alto rendimiento
