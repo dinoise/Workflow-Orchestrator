@@ -1,5 +1,6 @@
 import requests
 import time
+import threading
 
 from flask import jsonify, request, current_app
 from http import HTTPStatus
@@ -34,6 +35,157 @@ class WorkflowController:
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
     @staticmethod
+    def _execute_workflow(app, workflow_id: int, execution_id: int, total_steps: int, steps_order: list, data: dict):
+        """Execute workflow in background thread"""
+        with app.app_context():
+            # Initialize counters
+            completed_steps_count = 0
+            failed_steps_count = 0
+            skipped_steps_count = 0
+
+            for step in steps_order:
+                step_id: int = step["step_id"]
+                step_order: int = step["step_order"]
+
+                try:
+                    step_execution = WorkflowService.update_step_execution(execution_id, step_order, 'running')
+                except Exception as e:
+                    print(e)
+                    return
+
+                print(f"step_execution {step_execution}")
+
+                try:
+                    workflow_step = WorkflowService.get_workflow_step_by_id(step_id)
+                except Exception as e:
+                    print(e)
+                    return
+
+                print(f"workflow_step {workflow_step}")
+                n8n_workflow_url = workflow_step["n8n_workflow_url"]
+
+                start_time = time.time()
+
+                try:
+                    n8n_res: requests.Response = requests.post(n8n_workflow_url, json=data)
+                    n8n_res.raise_for_status()
+
+                    execution_time_ms = int((time.time() - start_time) * 1000)
+                    res_json = n8n_res.json()
+
+                    WorkflowService.update_step_execution(
+                        execution_id, step_order, "success",
+                        execution_time_ms, n8n_workflow_url, data, res_json
+                    )
+
+                    WorkflowService.create_step_execution_log(
+                        execution_id, step_order, "info",
+                        f"Step completed successfully in {execution_time_ms}ms"
+                    )
+
+                    # Increment completed steps counter
+                    completed_steps_count += 1
+
+                    # Update workflow execution progress
+                    progress = (completed_steps_count / total_steps) * 100
+                    WorkflowService.update_workflow_execution(
+                        execution_id=execution_id,
+                        completed_steps=completed_steps_count,
+                        progress_percentage=progress
+                    )
+
+                except requests.RequestException as e:
+                    execution_time_ms = int((time.time() - start_time) * 1000)
+
+                    error_response = {}
+                    if e.response is not None:
+                        try:
+                            error_response = e.response.json()
+                        except:
+                            error_response = {"error_text": e.response.text}
+                    else:
+                        error_response = {"error": str(e)}
+
+                    WorkflowService.update_step_execution(
+                        execution_id, step_order, "failed",
+                        execution_time_ms, n8n_workflow_url, data, error_response
+                    )
+
+                    WorkflowService.create_step_execution_log(
+                        execution_id, step_order, "error",
+                        f"Step failed after {execution_time_ms}ms: {str(e)}"
+                    )
+
+                    # Increment failed steps counter
+                    failed_steps_count += 1
+
+                    # Cancel remaining steps
+                    WorkflowService.cancel_remaining_steps(execution_id, step_order)
+
+                    # Calculate skipped steps (remaining steps that were cancelled)
+                    skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
+
+                    # Progress only counts completed steps, not failed or skipped
+                    progress = (completed_steps_count / total_steps) * 100
+                    WorkflowService.update_workflow_execution(
+                        execution_id=execution_id,
+                        execution_status='failed',
+                        completed_steps=completed_steps_count,
+                        failed_steps=failed_steps_count,
+                        skipped_steps=skipped_steps_count,
+                        progress_percentage=progress,
+                        error_message=f"Workflow stopped at step {step_order}: {str(e)}"
+                    )
+
+                    return
+
+                except Exception as e:
+                    execution_time_ms = int((time.time() - start_time) * 1000)
+
+                    WorkflowService.update_step_execution(
+                        execution_id, step_order, "failed",
+                        execution_time_ms, n8n_workflow_url, data, {"error": str(e)}
+                    )
+
+                    WorkflowService.create_step_execution_log(
+                        execution_id, step_order, "error",
+                        f"Step failed after {execution_time_ms}ms: {str(e)}"
+                    )
+
+                    # Increment failed steps counter
+                    failed_steps_count += 1
+
+                    # Cancel remaining steps
+                    WorkflowService.cancel_remaining_steps(execution_id, step_order)
+
+                    # Calculate skipped steps (remaining steps that were cancelled)
+                    skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
+
+                    # Progress only counts completed steps, not failed or skipped
+                    progress = (completed_steps_count / total_steps) * 100
+                    WorkflowService.update_workflow_execution(
+                        execution_id=execution_id,
+                        execution_status='failed',
+                        completed_steps=completed_steps_count,
+                        failed_steps=failed_steps_count,
+                        skipped_steps=skipped_steps_count,
+                        progress_percentage=progress,
+                        error_message=f"Workflow stopped at step {step_order}: {str(e)}"
+                    )
+
+                    return
+
+            # Update workflow execution status to completed
+            WorkflowService.update_workflow_execution(
+                execution_id=execution_id,
+                execution_status='completed',
+                completed_steps=completed_steps_count,
+                failed_steps=failed_steps_count,
+                skipped_steps=skipped_steps_count,
+                progress_percentage=100.0
+            )
+
+    @staticmethod
     def init_flow() -> tuple[Response, HTTPStatus]:
         if not request.is_json:
             return jsonify({
@@ -66,7 +218,7 @@ class WorkflowController:
         except Exception as e:
             print(e)
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
-        
+
         print(f"steps_order {steps_order}")
 
         try:
@@ -88,152 +240,16 @@ class WorkflowController:
                 print(e)
                 return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
-        # Initialize counters
-        completed_steps_count = 0
-        failed_steps_count = 0
-        skipped_steps_count = 0
-
-        for step in steps_order:
-            step_id: int = step["step_id"]
-            step_order: int = step["step_order"]
-
-            try:
-                step_execution = WorkflowService.update_step_execution(execution_id, step_order, 'running')
-            except Exception as e:
-                print(e)
-                return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
-
-            print(f"step_execution {step_execution}")
-
-            try:
-                workflow_step = WorkflowService.get_workflow_step_by_id(step_id)
-            except Exception as e:
-                print(e)
-                return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
-
-            print(f"workflow_step {workflow_step}")
-            n8n_workflow_url = workflow_step["n8n_workflow_url"]
-
-            start_time = time.time()
-
-            try:
-                n8n_res: requests.Response = requests.post(n8n_workflow_url, json=data)
-                n8n_res.raise_for_status()
-
-                execution_time_ms = int((time.time() - start_time) * 1000)
-                res_json = n8n_res.json()
-
-                WorkflowService.update_step_execution(
-                    execution_id, step_order, "success",
-                    execution_time_ms, n8n_workflow_url, data, res_json
-                )
-
-                WorkflowService.create_step_execution_log(
-                    execution_id, step_order, "info",
-                    f"Step completed successfully in {execution_time_ms}ms"
-                )
-
-                # Increment completed steps counter
-                completed_steps_count += 1
-
-                # Update workflow execution progress
-                progress = (completed_steps_count / total_steps) * 100
-                WorkflowService.update_workflow_execution(
-                    execution_id=execution_id,
-                    completed_steps=completed_steps_count,
-                    progress_percentage=progress
-                )
-
-            except requests.RequestException as e:
-                execution_time_ms = int((time.time() - start_time) * 1000)
-
-                error_response = {}
-                if e.response is not None:
-                    try:
-                        error_response = e.response.json()
-                    except:
-                        error_response = {"error_text": e.response.text}
-                else:
-                    error_response = {"error": str(e)}
-
-                WorkflowService.update_step_execution(
-                    execution_id, step_order, "failed",
-                    execution_time_ms, n8n_workflow_url, data, error_response
-                )
-
-                WorkflowService.create_step_execution_log(
-                    execution_id, step_order, "error",
-                    f"Step failed after {execution_time_ms}ms: {str(e)}"
-                )
-
-                # Increment failed steps counter
-                failed_steps_count += 1
-
-                # Cancel remaining steps
-                WorkflowService.cancel_remaining_steps(execution_id, step_order)
-
-                # Calculate skipped steps (remaining steps that were cancelled)
-                skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
-
-                # Progress only counts completed steps, not failed or skipped
-                progress = (completed_steps_count / total_steps) * 100
-                WorkflowService.update_workflow_execution(
-                    execution_id=execution_id,
-                    execution_status='failed',
-                    completed_steps=completed_steps_count,
-                    failed_steps=failed_steps_count,
-                    skipped_steps=skipped_steps_count,
-                    progress_percentage=progress,
-                    error_message=f"Workflow stopped at step {step_order}: {str(e)}"
-                )
-
-                return jsonify({"message": "Flujo completado con errores", "failed_step": step_order}), HTTPStatus.FAILED_DEPENDENCY
-
-            except Exception as e:
-                execution_time_ms = int((time.time() - start_time) * 1000)
-
-                WorkflowService.update_step_execution(
-                    execution_id, step_order, "failed",
-                    execution_time_ms, n8n_workflow_url, data, {"error": str(e)}
-                )
-
-                WorkflowService.create_step_execution_log(
-                    execution_id, step_order, "error",
-                    f"Step failed after {execution_time_ms}ms: {str(e)}"
-                )
-
-                # Increment failed steps counter
-                failed_steps_count += 1
-
-                # Cancel remaining steps
-                WorkflowService.cancel_remaining_steps(execution_id, step_order)
-
-                # Calculate skipped steps (remaining steps that were cancelled)
-                skipped_steps_count = total_steps - completed_steps_count - failed_steps_count
-
-                # Progress only counts completed steps, not failed or skipped
-                progress = (completed_steps_count / total_steps) * 100
-                WorkflowService.update_workflow_execution(
-                    execution_id=execution_id,
-                    execution_status='failed',
-                    completed_steps=completed_steps_count,
-                    failed_steps=failed_steps_count,
-                    skipped_steps=skipped_steps_count,
-                    progress_percentage=progress,
-                    error_message=f"Workflow stopped at step {step_order}: {str(e)}"
-                )
-
-                return jsonify({"message": "Flujo completado con errores", "failed_step": step_order}), HTTPStatus.FAILED_DEPENDENCY
-
-
-        # Update workflow execution status to completed
-        WorkflowService.update_workflow_execution(
-            execution_id=execution_id,
-            execution_status='completed',
-            completed_steps=completed_steps_count,
-            failed_steps=failed_steps_count,
-            skipped_steps=skipped_steps_count,
-            progress_percentage=100.0
+        # Start workflow execution in background thread
+        thread = threading.Thread(
+            target=WorkflowController._execute_workflow,
+            args=(current_app._get_current_object(), workflow_id, execution_id, total_steps, steps_order, data)
         )
+        thread.daemon = True
+        thread.start()
 
-        return jsonify({"message": "Flujo completado sin errores"}), HTTPStatus.OK
+        # Return immediately with execution info
+        return jsonify({
+            "message": "Workflow execution started",
+            "execution_id": execution_id
+        }), HTTPStatus.ACCEPTED
