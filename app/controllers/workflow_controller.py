@@ -38,7 +38,7 @@ class WorkflowController:
 
     @staticmethod
     def stream_execution(execution_id: int) -> Response:
-        """Stream execution updates via Server-Sent Events - Simplified version"""
+        """Stream execution updates via Server-Sent Events - Lightweight version"""
         @stream_with_context
         def generate():
             last_update = None
@@ -46,25 +46,21 @@ class WorkflowController:
 
             while True:
                 try:
-                    # Get current execution data
-                    result = WorkflowService.get_execution_detail(execution_id)
+                    result = WorkflowService.get_execution_status_updates(execution_id)
                     execution = result['execution']
                     current_update = execution.get('updated_at')
 
-                    # Send update on first load or if something changed
                     if first_load or current_update != last_update:
                         print(f"SSE: Sending update for execution {execution_id}, status: {execution['execution_status']}")
                         yield f"data: {json.dumps(result)}\n\n"
                         last_update = current_update
                         first_load = False
 
-                    # Check if execution finished
                     if execution['execution_status'] in ['completed', 'failed', 'cancelled', 'timeout']:
                         print(f"SSE: Execution {execution_id} finished")
                         yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
                         break
 
-                    # Wait before next check
                     time.sleep(2)
 
                 except GeneratorExit:

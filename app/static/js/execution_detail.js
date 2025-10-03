@@ -74,15 +74,45 @@ const statusTranslations = {
 let executionData = null;
 let currentStream = null;
 
-// Fetch execution detail using Server-Sent Events with fetch streaming
-async function fetchExecutionDetail() {
+// Fetch initial execution detail (complete data with images)
+async function fetchInitialData() {
     try {
         showLoading();
         hideError();
 
+        const response = await fetch(`/api/workflow-executions/${EXECUTION_ID}`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        executionData = data;
+        updateUI(data);
+        showContent();
+
+        // Start SSE stream for updates
+        startSSEStream();
+
+    } catch (error) {
+        console.error('Error fetching initial data:', error);
+        showError(error.message);
+    }
+}
+
+// Start SSE stream for live updates (lightweight data only)
+async function startSSEStream() {
+    let reader = null;
+
+    try {
         // Cancel existing stream if any
         if (currentStream && currentStream.cancel) {
-            currentStream.cancel();
+            await currentStream.cancel();
         }
 
         const response = await fetch(`/api/workflow-executions/${EXECUTION_ID}/stream`, {
@@ -96,9 +126,17 @@ async function fetchExecutionDetail() {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const reader = response.body.getReader();
+        reader = response.body.getReader();
         const decoder = new TextDecoder();
-        currentStream = { cancel: () => reader.cancel() };
+        currentStream = {
+            cancel: async () => {
+                try {
+                    await reader.cancel();
+                } catch (e) {
+                    console.log('Stream already closed');
+                }
+            }
+        };
 
         // Show live indicator
         const liveIndicator = document.getElementById('live-indicator');
@@ -107,71 +145,83 @@ async function fetchExecutionDetail() {
         }
 
         let buffer = '';
+        let streamFinished = false;
 
-        while (true) {
-            const { value, done } = await reader.read();
-            if (done) {
-                console.log('Stream completed');
-                hideLiveIndicator();
-                break;
-            }
+        while (!streamFinished) {
+            try {
+                const { value, done } = await reader.read();
 
-            // Decode and add to buffer
-            buffer += decoder.decode(value, { stream: true });
-
-            // Process complete lines
-            const lines = buffer.split('\n');
-
-            // Keep last incomplete line in buffer
-            buffer = lines.pop() || '';
-
-            for (const line of lines) {
-                if (line.trim() === '') continue; // Empty line
-
-                if (!line.startsWith('data: ')) continue; // Validate SSE format
-
-                try {
-                    const jsonStr = line.substring(6).trim();
-                    const data = JSON.parse(jsonStr);
-
-                    console.log('SSE data received:', data);
-
-                    // Check if execution finished
-                    if (data.status === 'finished') {
-                        console.log('Execution finished');
-                        executionData = data.data;
-                        updateUI(data.data);
-                        hideLiveIndicator();
-                        break;
-                    }
-
-                    if (data.status === 'timeout') {
-                        console.log('SSE timeout');
-                        showError('Timeout: La conexión al servidor se ha cerrado');
-                        hideLiveIndicator();
-                        break;
-                    }
-
-                    if (data.error) {
-                        console.error('SSE error:', data.error);
-                        showError(data.error);
-                        hideLiveIndicator();
-                        break;
-                    }
-
-                    // Normal update
-                    console.log('Normal update received');
-                    executionData = data;
-                    updateUI(data);
-
-                    // Show content on first update
-                    if (loading && !loading.classList.contains('hidden')) {
-                        showContent();
-                    }
-
-                } catch (e) {
-                    console.error('Error parsing SSE data:', e, 'Line:', line);
+                if (done) {
+                    console.log('Stream completed normally');
+                    hideLiveIndicator();
+                    break;
                 }
+
+                // Decode and add to buffer
+                buffer += decoder.decode(value, { stream: true });
+
+                // Process complete lines
+                const lines = buffer.split('\n');
+
+                // Keep last incomplete line in buffer
+                buffer = lines.pop() || '';
+
+                for (const line of lines) {
+                    if (line.trim() === '') continue; // Empty line
+
+                    if (!line.startsWith('data: ')) continue; // Validate SSE format
+
+                    try {
+                        const jsonStr = line.substring(6).trim();
+                        const data = JSON.parse(jsonStr);
+
+                        console.log('SSE data received:', data);
+
+                        // Check if execution finished
+                        if (data.status === 'finished') {
+                            console.log('Execution finished');
+                            // Merge with existing data to keep images
+                            mergeExecutionData(data.data);
+                            updateUIFromSSE(data.data);
+                            hideLiveIndicator();
+                            streamFinished = true;
+                            break;
+                        }
+
+                        if (data.status === 'timeout') {
+                            console.log('SSE timeout');
+                            hideLiveIndicator();
+                            streamFinished = true;
+                            break;
+                        }
+
+                        if (data.error) {
+                            console.error('SSE error:', data.error);
+                            showError(data.error);
+                            hideLiveIndicator();
+                            streamFinished = true;
+                            break;
+                        }
+
+                        // Normal update - merge with existing data
+                        console.log('Normal update received');
+                        mergeExecutionData(data);
+                        updateUIFromSSE(data);
+
+                    } catch (e) {
+                        console.error('Error parsing SSE data:', e, 'Line:', line);
+                    }
+                }
+
+                if (streamFinished) break;
+
+            } catch (readError) {
+                // Check if it's a cancellation or real error
+                if (readError.name === 'AbortError' || readError.message.includes('cancel')) {
+                    console.log('Stream was cancelled');
+                    break;
+                }
+                throw readError; // Re-throw if it's a real error
             }
         }
 
@@ -181,15 +231,50 @@ async function fetchExecutionDetail() {
         }
 
     } catch (error) {
-        console.error('Stream error:', error);
-        hideLiveIndicator();
-        showError(error.message);
+        // Only log and show error if it's not a cancellation
+        if (error.name !== 'AbortError' && !error.message.includes('cancel')) {
+            console.error('Stream error:', error);
+            hideLiveIndicator();
+            // Don't show error if initial data already loaded
+            if (!executionData) {
+                showError(error.message);
+            }
+        } else {
+            console.log('Stream cancelled, ignoring error');
+        }
     } finally {
         currentStream = null;
+        if (reader) {
+            try {
+                await reader.cancel();
+            } catch (e) {
+                // Ignore errors on cleanup
+            }
+        }
     }
 }
 
-// Update UI with new data
+// Merge SSE data (without images) with existing full data
+function mergeExecutionData(sseData) {
+    if (!executionData) {
+        executionData = sseData;
+        return;
+    }
+
+    // Keep the original metadata with images
+    const fullMetadata = executionData.execution.execution_metadata;
+
+    // Update execution data
+    executionData.execution = {
+        ...sseData.execution,
+        execution_metadata: fullMetadata // Keep full metadata with images
+    };
+
+    // Update steps
+    executionData.steps = sseData.steps;
+}
+
+// Update UI with new data (initial load - includes images)
 function updateUI(data) {
     console.log('Updating UI with data:', data); // Debug
     renderExecutionInfo(data.execution);
@@ -205,6 +290,50 @@ function updateUI(data) {
             showStepDetails(stepIndex);
         }
     }
+}
+
+// Update UI from SSE data (excludes images, only status updates)
+function updateUIFromSSE(data) {
+    console.log('Updating UI from SSE:', data);
+
+    // Update execution info (excluding images which were already loaded)
+    renderExecutionInfoWithoutImages(data.execution);
+
+    // Update stepper
+    renderStepper(data.steps);
+
+    // If there's a step selected, update it too
+    const stepDetailsContent = document.getElementById('step-details-content');
+    if (stepDetailsContent && !stepDetailsContent.classList.contains('hidden')) {
+        const currentStepOrder = parseInt(document.getElementById('detail-step-order').textContent);
+        const stepIndex = data.steps.findIndex(s => s.step_execution.step_order === currentStepOrder);
+        if (stepIndex !== -1) {
+            showStepDetails(stepIndex);
+        }
+    }
+}
+
+// Render execution info without updating images (for SSE updates)
+function renderExecutionInfoWithoutImages(execution) {
+    // Header
+    document.getElementById('header-exec-id').textContent = execution.id;
+    document.getElementById('header-exec-reference').textContent = execution.external_reference_id || 'N/A';
+
+    const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
+    const headerStatusBadge = document.getElementById('header-exec-status');
+    headerStatusBadge.className = `px-3 py-1 rounded-full text-sm font-medium ${statusColor}`;
+    const translatedStatus = statusTranslations[execution.execution_status] || execution.execution_status;
+    headerStatusBadge.textContent = translatedStatus;
+
+    // Summary section
+    document.getElementById('exec-workflow-id').textContent = execution.workflow_id;
+    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'No iniciado';
+
+    document.getElementById('exec-completed').textContent = execution.completed_steps || 0;
+    document.getElementById('exec-failed').textContent = execution.failed_steps || 0;
+    document.getElementById('exec-skipped').textContent = execution.skipped_steps || 0;
+
+    // DON'T update INE images - they were already loaded initially
 }
 
 // Cleanup on page unload
@@ -541,4 +670,4 @@ function hideLiveIndicator() {
 }
 
 // Initialize
-fetchExecutionDetail();
+fetchInitialData();
