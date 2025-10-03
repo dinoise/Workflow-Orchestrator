@@ -118,6 +118,9 @@ function renderExecutionInfo(execution) {
 
     // Render INE images
     renderIneImages(execution.execution_metadata);
+
+    // Render metadata tables
+    renderMetadataTables(execution.execution_metadata);
 }
 
 // Render INE images from execution metadata
@@ -146,6 +149,101 @@ function renderIneImages(metadata) {
             ineBackPlaceholder.classList.add('hidden');
         }
     }
+}
+
+// Render metadata tables
+function renderMetadataTables(metadata) {
+    if (!metadata || !metadata.state) return;
+
+    const state = metadata.state;
+
+    // Render Flow UUID and Selected Plazo
+    if (state.flow_uuid) {
+        document.getElementById('flow-uuid').textContent = state.flow_uuid;
+    }
+    if (state.selected_plazo) {
+        document.getElementById('selected-plazo').textContent = state.selected_plazo;
+    }
+
+    // Render User Data Table
+    if (state.user_data && Object.keys(state.user_data).length > 0) {
+        const userDataTable = document.getElementById('user-data-table');
+        userDataTable.innerHTML = '';
+
+        Object.entries(state.user_data).forEach(([key, value]) => {
+            if (value !== null && value !== '') {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
+                row.innerHTML = `
+                    <td class="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-300">${formatFieldName(key)}</td>
+                    <td class="px-3 py-2 text-sm text-gray-700 dark:text-gray-400">${value}</td>
+                `;
+                userDataTable.appendChild(row);
+            }
+        });
+    }
+
+    // Render Form Data Table
+    if (state.form_data && Object.keys(state.form_data).length > 0) {
+        const formDataTable = document.getElementById('form-data-table');
+        formDataTable.innerHTML = '';
+
+        Object.entries(state.form_data).forEach(([key, value]) => {
+            if (value !== null && value !== '') {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
+                row.innerHTML = `
+                    <td class="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-300">${formatFieldName(key)}</td>
+                    <td class="px-3 py-2 text-sm text-gray-700 dark:text-gray-400">${value}</td>
+                `;
+                formDataTable.appendChild(row);
+            }
+        });
+    }
+
+    // Render Offers Table
+    if (state.offers && state.offers.length > 0) {
+        const offersTable = document.getElementById('offers-table');
+        offersTable.innerHTML = '';
+
+        state.offers.forEach((offer, index) => {
+            const row = document.createElement('tr');
+            row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
+
+            // Highlight selected plazo if available
+            const isSelected = state.selected_plazo && offer.plazo.toString() === state.selected_plazo.toString();
+            if (isSelected) {
+                row.className += ' bg-green-50 dark:bg-green-900/20';
+            }
+
+            row.innerHTML = `
+                <td class="px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-300">${offer.plazo || '-'}${isSelected ? ' <span class="ml-2 text-xs bg-green-500 text-white px-2 py-1 rounded">Seleccionado</span>' : ''}</td>
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.pago)}</td>
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.enganche)}</td>
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.monto_financiado)}</td>
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">${offer.tasa_interes ? offer.tasa_interes.toFixed(2) : '-'}%</td>
+                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.capacidad_pago)}</td>
+            `;
+            offersTable.appendChild(row);
+        });
+    }
+}
+
+// Format field name from camelCase to Title Case
+function formatFieldName(fieldName) {
+    return fieldName
+        .replace(/([A-Z])/g, ' $1')
+        .replace(/^./, str => str.toUpperCase())
+        .trim();
+}
+
+// Format currency
+function formatCurrency(value) {
+    if (value === null || value === undefined) return '-';
+    return new Intl.NumberFormat('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    }).format(value);
 }
 
 // Render stepper
