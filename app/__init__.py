@@ -29,6 +29,18 @@ def create_app() -> Flask:
     # Configuración de SQLAlchemy con binds
     app.config['SQLALCHEMY_DATABASE_URI'] = f'mysql+pymysql://{DB_USER}:{encoded_password}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
 
+    # Pool de conexiones - Previene "MySQL server has gone away"
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        'pool_pre_ping': True,  # Verifica conexiones antes de usarlas
+        'pool_recycle': 3600,   # Recicla conexiones cada hora (3600 segundos)
+        'pool_size': 10,        # Número de conexiones en el pool
+        'max_overflow': 20,     # Conexiones adicionales permitidas
+        'pool_timeout': 30,     # Timeout para obtener conexión del pool
+    }
+
+    # Desactiva modificaciones de seguimiento (mejora performance)
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
     # Inicializa la única instancia de SQLAlchemy
     db.init_app(app)
 
