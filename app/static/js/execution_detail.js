@@ -62,7 +62,7 @@ const logLevelColors = {
     'critical': 'text-red-800 dark:text-red-300'
 };
 
-    // Mapeo de estados inglés -> español
+// Mapeo de estados inglés -> español
 const statusTranslations = {
     'failed': 'Fallido',
     'completed': 'Completado',
@@ -90,6 +90,7 @@ async function fetchExecutionDetail() {
 
         renderExecutionInfo(data.execution);
         renderStepper(data.steps);
+        renderMetadataTables(data.execution.execution_metadata);
 
         showContent();
     } catch (err) {
@@ -99,18 +100,19 @@ async function fetchExecutionDetail() {
 
 // Render execution info
 function renderExecutionInfo(execution) {
-    document.getElementById('exec-id').textContent = execution.id;
-    document.getElementById('exec-workflow-id').textContent = execution.workflow_id;
-    document.getElementById('exec-reference').textContent = execution.external_reference_id || 'N/A';
-    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'No iniciado';
+    // Header
+    document.getElementById('header-exec-id').textContent = execution.id;
+    document.getElementById('header-exec-reference').textContent = execution.external_reference_id || 'N/A';
 
     const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
-    const statusBadge = document.getElementById('exec-status');
-    statusBadge.className = `px-3 py-1 rounded-full text-sm font-medium ${statusColor}`;
-
-    // Traducir el estado
+    const headerStatusBadge = document.getElementById('header-exec-status');
+    headerStatusBadge.className = `px-3 py-1 rounded-full text-sm font-medium ${statusColor}`;
     const translatedStatus = statusTranslations[execution.execution_status] || execution.execution_status;
-    statusBadge.textContent = translatedStatus;
+    headerStatusBadge.textContent = translatedStatus;
+
+    // Summary section
+    document.getElementById('exec-workflow-id').textContent = execution.workflow_id;
+    document.getElementById('exec-started').textContent = execution.started_at ? new Date(execution.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'No iniciado';
 
     document.getElementById('exec-completed').textContent = execution.completed_steps || 0;
     document.getElementById('exec-failed').textContent = execution.failed_steps || 0;
@@ -118,16 +120,10 @@ function renderExecutionInfo(execution) {
 
     // Render INE images
     renderIneImages(execution.execution_metadata);
-
-    // Render metadata tables
-    renderMetadataTables(execution.execution_metadata);
 }
 
 // Render INE images from execution metadata
 function renderIneImages(metadata) {
-
-    console.log(metadata)
-
     const ineFrontImage = document.getElementById('ine-front-image');
     const ineFrontPlaceholder = document.getElementById('ine-front-placeholder');
     const ineBackImage = document.getElementById('ine-back-image');
@@ -151,7 +147,7 @@ function renderIneImages(metadata) {
     }
 }
 
-// Render metadata tables
+// Render metadata tables (now as accordion lists)
 function renderMetadataTables(metadata) {
     if (!metadata || !metadata.state) return;
 
@@ -165,66 +161,77 @@ function renderMetadataTables(metadata) {
         document.getElementById('selected-plazo').textContent = state.selected_plazo;
     }
 
-    // Render User Data Table
+    // Render User Data
     if (state.user_data && Object.keys(state.user_data).length > 0) {
-        const userDataTable = document.getElementById('user-data-table');
-        userDataTable.innerHTML = '';
+        const userDataList = document.getElementById('user-data-list');
+        userDataList.innerHTML = '';
 
         Object.entries(state.user_data).forEach(([key, value]) => {
             if (value !== null && value !== '') {
-                const row = document.createElement('tr');
-                row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
-                row.innerHTML = `
-                    <td class="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-300">${formatFieldName(key)}</td>
-                    <td class="px-3 py-2 text-sm text-gray-700 dark:text-gray-400">${value}</td>
+                const item = document.createElement('div');
+                item.className = 'flex justify-between py-1 border-b border-gray-100 dark:border-gray-700';
+                item.innerHTML = `
+                    <span class="text-gray-600 dark:text-gray-400">${formatFieldName(key)}:</span>
+                    <span class="font-medium text-gray-900 dark:text-white">${value}</span>
                 `;
-                userDataTable.appendChild(row);
+                userDataList.appendChild(item);
             }
         });
     }
 
-    // Render Form Data Table
+    // Render Form Data
     if (state.form_data && Object.keys(state.form_data).length > 0) {
-        const formDataTable = document.getElementById('form-data-table');
-        formDataTable.innerHTML = '';
+        const formDataList = document.getElementById('form-data-list');
+        formDataList.innerHTML = '';
 
         Object.entries(state.form_data).forEach(([key, value]) => {
             if (value !== null && value !== '') {
-                const row = document.createElement('tr');
-                row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
-                row.innerHTML = `
-                    <td class="px-3 py-2 text-sm font-medium text-gray-900 dark:text-gray-300">${formatFieldName(key)}</td>
-                    <td class="px-3 py-2 text-sm text-gray-700 dark:text-gray-400">${value}</td>
+                const item = document.createElement('div');
+                item.className = 'flex justify-between py-1 border-b border-gray-100 dark:border-gray-700';
+                item.innerHTML = `
+                    <span class="text-gray-600 dark:text-gray-400">${formatFieldName(key)}:</span>
+                    <span class="font-medium text-gray-900 dark:text-white">${value}</span>
                 `;
-                formDataTable.appendChild(row);
+                formDataList.appendChild(item);
             }
         });
     }
 
-    // Render Offers Table
+    // Render Offers
     if (state.offers && state.offers.length > 0) {
-        const offersTable = document.getElementById('offers-table');
-        offersTable.innerHTML = '';
+        const offersList = document.getElementById('offers-list');
+        offersList.innerHTML = '';
 
-        state.offers.forEach((offer, index) => {
-            const row = document.createElement('tr');
-            row.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors';
-
-            // Highlight selected plazo if available
+        state.offers.forEach((offer) => {
             const isSelected = state.selected_plazo && offer.plazo.toString() === state.selected_plazo.toString();
-            if (isSelected) {
-                row.className += ' bg-green-50 dark:bg-green-900/20';
-            }
 
-            row.innerHTML = `
-                <td class="px-4 py-3 text-sm font-medium text-gray-900 dark:text-gray-300">${offer.plazo || '-'}${isSelected ? ' <span class="ml-2 text-xs bg-green-500 text-white px-2 py-1 rounded">Seleccionado</span>' : ''}</td>
-                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.pago)}</td>
-                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.enganche)}</td>
-                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.monto_financiado)}</td>
-                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">${offer.tasa_interes ? offer.tasa_interes.toFixed(2) : '-'}%</td>
-                <td class="px-4 py-3 text-sm text-gray-700 dark:text-gray-400">$${formatCurrency(offer.capacidad_pago)}</td>
+            const item = document.createElement('div');
+            item.className = `p-3 rounded-lg border ${isSelected ? 'bg-green-50 dark:bg-green-900/20 border-green-500' : 'bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700'}`;
+            item.innerHTML = `
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-bold text-gray-900 dark:text-white">${offer.plazo} semanas</span>
+                    ${isSelected ? '<span class="text-xs bg-green-500 text-white px-2 py-0.5 rounded">Seleccionado</span>' : ''}
+                </div>
+                <div class="text-xs space-y-0.5">
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 dark:text-gray-400">Pago:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">$${formatCurrency(offer.pago)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 dark:text-gray-400">Enganche:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">$${formatCurrency(offer.enganche)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 dark:text-gray-400">Financiado:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">$${formatCurrency(offer.monto_financiado)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-600 dark:text-gray-400">Tasa:</span>
+                        <span class="font-medium text-gray-900 dark:text-white">${offer.tasa_interes ? offer.tasa_interes.toFixed(2) : '-'}%</span>
+                    </div>
+                </div>
             `;
-            offersTable.appendChild(row);
+            offersList.appendChild(item);
         });
     }
 }
@@ -283,7 +290,7 @@ function renderStepper(steps) {
                 <span class="flex items-center justify-center w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-full lg:h-12 lg:w-12 shrink-0">
                     ${stepIcon}
                 </span>
-                <span class="mt-2 text-xs font-medium text-center">${step.step_name || `Paso ${step.step_order}`}</span>
+                <span class="mt-2 text-xs font-medium text-center max-w-[80px] truncate" title="${step.step_name || `Paso ${step.step_order}`}">${step.step_name || `Paso ${step.step_order}`}</span>
             </div>
             ${!isLast ? `<div class="w-full bg-gray-200 dark:bg-gray-700 h-0.5 mx-4"></div>` : ''}
         `;
@@ -296,6 +303,10 @@ function renderStepper(steps) {
 function showStepDetails(stepIndex) {
     const stepData = executionData.steps[stepIndex];
     const step = stepData.step_execution;
+
+    // Hide empty state and show details
+    document.getElementById('no-step-selected').classList.add('hidden');
+    document.getElementById('step-details-content').classList.remove('hidden');
 
     document.getElementById('detail-step-order').textContent = step.step_order;
     document.getElementById('detail-step-name').textContent = step.step_name;
@@ -343,14 +354,47 @@ function showStepDetails(stepIndex) {
         logsContainer.innerHTML = '<p class="text-gray-500 dark:text-gray-400 text-sm">No hay registros disponibles</p>';
     }
 
-    stepDetails.classList.remove('hidden');
     stepDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 // Close step details
 closeDetailsBtn.addEventListener('click', () => {
-    stepDetails.classList.add('hidden');
+    document.getElementById('no-step-selected').classList.remove('hidden');
+    document.getElementById('step-details-content').classList.add('hidden');
 });
+
+// Toggle accordion
+function toggleAccordion(id) {
+    const content = document.getElementById(`${id}-content`);
+    const icon = document.getElementById(`${id}-icon`);
+
+    content.classList.toggle('hidden');
+    icon.classList.toggle('rotate-180');
+}
+
+// Image modal functions
+function openImageModal(type) {
+    const modal = document.getElementById('image-modal');
+    const modalImage = document.getElementById('modal-image');
+
+    if (type === 'front') {
+        const frontImage = document.getElementById('ine-front-image');
+        if (!frontImage.classList.contains('hidden')) {
+            modalImage.src = frontImage.src;
+            modal.classList.remove('hidden');
+        }
+    } else if (type === 'back') {
+        const backImage = document.getElementById('ine-back-image');
+        if (!backImage.classList.contains('hidden')) {
+            modalImage.src = backImage.src;
+            modal.classList.remove('hidden');
+        }
+    }
+}
+
+function closeImageModal() {
+    document.getElementById('image-modal').classList.add('hidden');
+}
 
 // UI state functions
 function showLoading() {
