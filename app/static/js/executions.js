@@ -63,6 +63,13 @@ const statusColors = {
     'paused': 'bg-purple-100 text-purple-800'
 };
 
+// Mapeo de estados inglés -> español
+const statusTranslations = {
+    'failed': 'Fallido',
+    'completed': 'Completado',
+    'running': 'En ejecución'
+};
+
 // Fetch executions from API
 async function fetchExecutions(page = 1) {
     try {
@@ -101,13 +108,6 @@ function renderExecutions(executions) {
         `;
         return;
     }
-
-    // Mapeo de estados inglés -> español
-    const statusTranslations = {
-        'failed': 'Fallido',
-        'completed': 'Completado',
-        'running': 'En ejecución'
-    };
 
     executions.forEach(execution => {
         const li = document.createElement('li');

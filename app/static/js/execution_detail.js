@@ -62,6 +62,15 @@ const logLevelColors = {
     'critical': 'text-red-800 dark:text-red-300'
 };
 
+    // Mapeo de estados inglés -> español
+const statusTranslations = {
+    'failed': 'Fallido',
+    'completed': 'Completado',
+    'running': 'En ejecución',
+    'cancelled': 'Cancelado',
+    'success': 'Éxito'
+};
+
 let executionData = null;
 
 // Fetch execution detail
@@ -98,11 +107,11 @@ function renderExecutionInfo(execution) {
     const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
     const statusBadge = document.getElementById('exec-status');
     statusBadge.className = `px-3 py-1 rounded-full text-sm font-medium ${statusColor}`;
-    statusBadge.textContent = execution.execution_status;
 
-    const progress = execution.progress_percentage || 0;
-    document.getElementById('exec-progress').textContent = `${progress.toFixed(1)}%`;
-    document.getElementById('exec-progress-bar').style.width = `${progress}%`;
+    // Traducir el estado
+    const translatedStatus = statusTranslations[execution.execution_status] || execution.execution_status;
+    statusBadge.textContent = translatedStatus;
+
     document.getElementById('exec-completed').textContent = execution.completed_steps || 0;
     document.getElementById('exec-failed').textContent = execution.failed_steps || 0;
     document.getElementById('exec-skipped').textContent = execution.skipped_steps || 0;
@@ -164,7 +173,9 @@ function showStepDetails(stepIndex) {
     const statusColor = statusColors[step.execution_status] || 'bg-gray-100 text-gray-800';
     const statusBadge = document.getElementById('detail-status');
     statusBadge.className = `inline-block px-2 py-1 rounded text-xs font-medium ${statusColor}`;
-    statusBadge.textContent = step.execution_status;
+
+    const translatedStatus = statusTranslations[step.execution_status] || step.execution_status;
+    statusBadge.textContent = translatedStatus;
 
     document.getElementById('detail-execution-time').textContent = step.execution_time_ms ? `${step.execution_time_ms} ms` : 'N/A';
     document.getElementById('detail-started-at').textContent = step.started_at ? new Date(step.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'N/A';
