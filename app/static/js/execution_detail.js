@@ -72,31 +72,147 @@ const statusTranslations = {
 };
 
 let executionData = null;
+let currentStream = null;
 
-// Fetch execution detail
+// Fetch execution detail using Server-Sent Events with fetch streaming
 async function fetchExecutionDetail() {
     try {
         showLoading();
         hideError();
 
-        const response = await fetch(`/api/workflow-executions/${EXECUTION_ID}`);
+        // Cancel existing stream if any
+        if (currentStream && currentStream.cancel) {
+            currentStream.cancel();
+        }
+
+        const response = await fetch(`/api/workflow-executions/${EXECUTION_ID}/stream`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'text/event-stream'
+            }
+        });
 
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
-        const data = await response.json();
-        executionData = data;
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        currentStream = { cancel: () => reader.cancel() };
 
-        renderExecutionInfo(data.execution);
-        renderStepper(data.steps);
-        renderMetadataTables(data.execution.execution_metadata);
+        // Show live indicator
+        const liveIndicator = document.getElementById('live-indicator');
+        if (liveIndicator) {
+            liveIndicator.classList.remove('hidden');
+        }
 
-        showContent();
-    } catch (err) {
-        showError(err.message);
+        let buffer = '';
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) {
+                console.log('Stream completed');
+                hideLiveIndicator();
+                break;
+            }
+
+            // Decode and add to buffer
+            buffer += decoder.decode(value, { stream: true });
+
+            // Process complete lines
+            const lines = buffer.split('\n');
+
+            // Keep last incomplete line in buffer
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                if (line.trim() === '') continue; // Empty line
+
+                if (!line.startsWith('data: ')) continue; // Validate SSE format
+
+                try {
+                    const jsonStr = line.substring(6).trim();
+                    const data = JSON.parse(jsonStr);
+
+                    console.log('SSE data received:', data);
+
+                    // Check if execution finished
+                    if (data.status === 'finished') {
+                        console.log('Execution finished');
+                        executionData = data.data;
+                        updateUI(data.data);
+                        hideLiveIndicator();
+                        break;
+                    }
+
+                    if (data.status === 'timeout') {
+                        console.log('SSE timeout');
+                        showError('Timeout: La conexión al servidor se ha cerrado');
+                        hideLiveIndicator();
+                        break;
+                    }
+
+                    if (data.error) {
+                        console.error('SSE error:', data.error);
+                        showError(data.error);
+                        hideLiveIndicator();
+                        break;
+                    }
+
+                    // Normal update
+                    console.log('Normal update received');
+                    executionData = data;
+                    updateUI(data);
+
+                    // Show content on first update
+                    if (loading && !loading.classList.contains('hidden')) {
+                        showContent();
+                    }
+
+                } catch (e) {
+                    console.error('Error parsing SSE data:', e, 'Line:', line);
+                }
+            }
+        }
+
+        // Process any remaining data in buffer
+        if (buffer.trim() !== '') {
+            console.warn('Unprocessed buffer content:', buffer);
+        }
+
+    } catch (error) {
+        console.error('Stream error:', error);
+        hideLiveIndicator();
+        showError(error.message);
+    } finally {
+        currentStream = null;
     }
 }
+
+// Update UI with new data
+function updateUI(data) {
+    console.log('Updating UI with data:', data); // Debug
+    renderExecutionInfo(data.execution);
+    renderStepper(data.steps);
+    renderMetadataTables(data.execution.execution_metadata);
+
+    // If there's a step selected, update it too
+    const stepDetailsContent = document.getElementById('step-details-content');
+    if (stepDetailsContent && !stepDetailsContent.classList.contains('hidden')) {
+        const currentStepOrder = parseInt(document.getElementById('detail-step-order').textContent);
+        const stepIndex = data.steps.findIndex(s => s.step_execution.step_order === currentStepOrder);
+        if (stepIndex !== -1) {
+            showStepDetails(stepIndex);
+        }
+    }
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+    if (currentStream && currentStream.cancel) {
+        currentStream.cancel();
+    }
+});
 
 // Render execution info
 function renderExecutionInfo(execution) {
@@ -415,6 +531,13 @@ function showError(message) {
 
 function hideError() {
     error.classList.add('hidden');
+}
+
+function hideLiveIndicator() {
+    const liveIndicator = document.getElementById('live-indicator');
+    if (liveIndicator) {
+        liveIndicator.classList.add('hidden');
+    }
 }
 
 // Initialize

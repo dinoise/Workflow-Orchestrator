@@ -1,8 +1,10 @@
+import json
+import time
 import requests
 import time
 import threading
 
-from flask import jsonify, request, current_app
+from flask import jsonify, request, current_app, stream_with_context
 from http import HTTPStatus
 
 from flask.wrappers import Response
@@ -33,6 +35,53 @@ class WorkflowController:
         except Exception as e:
             print(e)
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+
+    @staticmethod
+    def stream_execution(execution_id: int) -> Response:
+        """Stream execution updates via Server-Sent Events - Simplified version"""
+        @stream_with_context
+        def generate():
+            last_update = None
+            first_load = True
+
+            while True:
+                try:
+                    # Get current execution data
+                    result = WorkflowService.get_execution_detail(execution_id)
+                    execution = result['execution']
+                    current_update = execution.get('updated_at')
+
+                    # Send update on first load or if something changed
+                    if first_load or current_update != last_update:
+                        print(f"SSE: Sending update for execution {execution_id}, status: {execution['execution_status']}")
+                        yield f"data: {json.dumps(result)}\n\n"
+                        last_update = current_update
+                        first_load = False
+
+                    # Check if execution finished
+                    if execution['execution_status'] in ['completed', 'failed', 'cancelled', 'timeout']:
+                        print(f"SSE: Execution {execution_id} finished")
+                        yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
+                        break
+
+                    # Wait before next check
+                    time.sleep(2)
+
+                except GeneratorExit:
+                    print(f"SSE: Client disconnected from execution {execution_id}")
+                    break
+                except Exception as e:
+                    print(f"SSE Error: {e}")
+                    import traceback
+                    traceback.print_exc()
+                    error_event = {"error": str(e), "status": "error"}
+                    yield f"data: {json.dumps(error_event)}\n\n"
+                    break
+
+        response = Response(generate(), mimetype='text/event-stream')
+        response.headers['Cache-Control'] = 'no-cache'
+        response.headers['X-Accel-Buffering'] = 'no'
+        return response
 
     @staticmethod
     def _execute_workflow(app, workflow_id: int, execution_id: int, total_steps: int, steps_order: list, data: dict):
