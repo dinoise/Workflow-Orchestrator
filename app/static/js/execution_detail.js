@@ -331,7 +331,6 @@ function updateUIFromSSE(data) {
 // Render execution info without updating images (for SSE updates)
 function renderExecutionInfoWithoutImages(execution) {
     // Header
-    document.getElementById('header-exec-id').textContent = execution.id;
     document.getElementById('header-exec-reference').textContent = execution.external_reference_id || 'N/A';
 
     const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
@@ -361,7 +360,6 @@ window.addEventListener('beforeunload', () => {
 // Render execution info
 function renderExecutionInfo(execution) {
     // Header
-    document.getElementById('header-exec-id').textContent = execution.id;
     document.getElementById('header-exec-reference').textContent = execution.external_reference_id || 'N/A';
 
     const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
