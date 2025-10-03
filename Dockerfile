@@ -17,5 +17,5 @@ COPY . .
 # Expone el puerto que usará el contenedor
 EXPOSE 8080
 
-# Ejecuta la aplicación con Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--timeout", "300", "--workers", "2", "app.main:app"]
+# Ejecuta la aplicación con Gunicorn usando gevent workers para SSE
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--timeout", "0", "--worker-class", "gevent", "--workers", "2", "app.main:app"]

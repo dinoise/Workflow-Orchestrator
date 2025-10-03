@@ -1,8 +1,8 @@
 import json
 import time
 import requests
-import time
 import threading
+import gevent
 
 from flask import jsonify, request, current_app, stream_with_context
 from http import HTTPStatus
@@ -61,7 +61,7 @@ class WorkflowController:
                         yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
                         break
 
-                    time.sleep(2)
+                    gevent.sleep(2)
 
                 except GeneratorExit:
                     print(f"SSE: Client disconnected from execution {execution_id}")
@@ -77,6 +77,7 @@ class WorkflowController:
         response = Response(generate(), mimetype='text/event-stream')
         response.headers['Cache-Control'] = 'no-cache'
         response.headers['X-Accel-Buffering'] = 'no'
+        response.headers['Connection'] = 'keep-alive'
         return response
 
     @staticmethod
