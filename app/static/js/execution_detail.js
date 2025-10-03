@@ -115,6 +115,37 @@ function renderExecutionInfo(execution) {
     document.getElementById('exec-completed').textContent = execution.completed_steps || 0;
     document.getElementById('exec-failed').textContent = execution.failed_steps || 0;
     document.getElementById('exec-skipped').textContent = execution.skipped_steps || 0;
+
+    // Render INE images
+    renderIneImages(execution.execution_metadata);
+}
+
+// Render INE images from execution metadata
+function renderIneImages(metadata) {
+
+    console.log(metadata)
+
+    const ineFrontImage = document.getElementById('ine-front-image');
+    const ineFrontPlaceholder = document.getElementById('ine-front-placeholder');
+    const ineBackImage = document.getElementById('ine-back-image');
+    const ineBackPlaceholder = document.getElementById('ine-back-placeholder');
+
+    // Check if state and images exist in metadata
+    if (metadata && metadata.state) {
+        // Front image
+        if (metadata.state.ine_front_image) {
+            ineFrontImage.src = `data:image/jpeg;base64,${metadata.state.ine_front_image}`;
+            ineFrontImage.classList.remove('hidden');
+            ineFrontPlaceholder.classList.add('hidden');
+        }
+
+        // Back image
+        if (metadata.state.ine_back_image) {
+            ineBackImage.src = `data:image/jpeg;base64,${metadata.state.ine_back_image}`;
+            ineBackImage.classList.remove('hidden');
+            ineBackPlaceholder.classList.add('hidden');
+        }
+    }
 }
 
 // Render stepper
