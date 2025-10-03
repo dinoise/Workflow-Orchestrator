@@ -219,7 +219,7 @@
                             <!-- INE Front -->
                             <div class="mb-4">
                                 <h4 class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Frente</h4>
-                                <div id="ine-front-container" class="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 transition-colors" onclick="openImageModal('front')">
+                                <div id="ine-front-container" class="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-auto border border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 transition-colors max-h-64" onclick="openImageModal('front')">
                                     <img id="ine-front-image" class="w-full h-auto hidden" alt="INE Frente">
                                     <div id="ine-front-placeholder" class="flex items-center justify-center h-32">
                                         <p class="text-gray-500 dark:text-gray-400 text-xs">No disponible</p>
@@ -230,13 +230,16 @@
                             <!-- INE Back -->
                             <div>
                                 <h4 class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Reverso</h4>
-                                <div id="ine-back-container" class="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-hidden border border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 transition-colors" onclick="openImageModal('back')">
+                                <div id="ine-back-container" class="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-auto border border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 transition-colors max-h-64" onclick="openImageModal('back')">
                                     <img id="ine-back-image" class="w-full h-auto hidden" alt="INE Reverso">
                                     <div id="ine-back-placeholder" class="flex items-center justify-center h-32">
                                         <p class="text-gray-500 dark:text-gray-400 text-xs">No disponible</p>
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Hint text -->
+                            <p class="text-xs text-gray-500 dark:text-gray-400 text-center mt-3 italic">Click para ampliar</p>
                         </div>
                     </div>
                 </div>
