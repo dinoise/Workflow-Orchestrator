@@ -270,20 +270,27 @@ class WorkflowService:
             WorkflowExecutions.id == execution_id
         ).one()
 
-        # Get all step executions ordered by step_order
-        step_executions = StepExecutions.query.filter(
+        # Get all step executions with step names ordered by step_order
+        step_executions = db.session.query(
+            StepExecutions, WorkflowSteps.name
+        ).join(
+            WorkflowSteps, StepExecutions.step_id == WorkflowSteps.id
+        ).filter(
             StepExecutions.execution_id == execution_id
         ).order_by(StepExecutions.step_order.asc()).all()
 
         # Get logs for each step
         steps_with_logs = []
-        for step_exec in step_executions:
+        for step_exec, step_name in step_executions:
             logs = StepExecutionLogs.query.filter(
                 StepExecutionLogs.step_execution_id == step_exec.id
             ).order_by(StepExecutionLogs.created_at.asc()).all()
 
+            step_data = StepExecutionCreateSchema(many=False).dump(step_exec)
+            step_data['step_name'] = step_name
+
             steps_with_logs.append({
-                'step_execution': StepExecutionCreateSchema(many=False).dump(step_exec),
+                'step_execution': step_data,
                 'logs': [{'id': log.id, 'log_level': log.log_level, 'log_message': log.log_message, 'created_at': log.created_at.isoformat()} for log in logs]
             })
 

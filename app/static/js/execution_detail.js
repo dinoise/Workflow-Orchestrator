@@ -150,11 +150,11 @@ function renderStepper(steps) {
         li.onclick = () => showStepDetails(index);
 
         li.innerHTML = `
-            <div class="flex items-center ${stepColor}">
+            <div class="flex flex-col items-center ${stepColor}">
                 <span class="flex items-center justify-center w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-full lg:h-12 lg:w-12 shrink-0">
                     ${stepIcon}
                 </span>
-                <span class="ml-2 text-sm font-medium">${step.step_order}</span>
+                <span class="mt-2 text-xs font-medium text-center">${step.step_name || `Paso ${step.step_order}`}</span>
             </div>
             ${!isLast ? `<div class="w-full bg-gray-200 dark:bg-gray-700 h-0.5 mx-4"></div>` : ''}
         `;
@@ -169,6 +169,7 @@ function showStepDetails(stepIndex) {
     const step = stepData.step_execution;
 
     document.getElementById('detail-step-order').textContent = step.step_order;
+    document.getElementById('detail-step-name').textContent = step.step_name;
 
     const statusColor = statusColors[step.execution_status] || 'bg-gray-100 text-gray-800';
     const statusBadge = document.getElementById('detail-status');
@@ -181,22 +182,16 @@ function showStepDetails(stepIndex) {
     document.getElementById('detail-started-at').textContent = step.started_at ? new Date(step.started_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'N/A';
     document.getElementById('detail-completed-at').textContent = step.completed_at ? new Date(step.completed_at).toLocaleString(LOCALE, { timeZone: TIMEZONE }) : 'N/A';
 
-    // Render input data
-    const inputDataEl = document.getElementById('detail-input-data');
-    if (step.input_data && Object.keys(step.input_data).length > 0) {
-        inputDataEl.textContent = JSON.stringify(step.input_data, null, 2);
-    } else {
-        inputDataEl.textContent = 'No hay datos de entrada disponibles';
-        inputDataEl.className = 'text-xs text-gray-500 dark:text-gray-400';
-    }
+    // Render result message from output data
+    const resultMessageContainer = document.getElementById('detail-result-message');
+    const resultMessageEl = resultMessageContainer.querySelector('p');
 
-    // Render output data
-    const outputDataEl = document.getElementById('detail-output-data');
-    if (step.output_data && Object.keys(step.output_data).length > 0) {
-        outputDataEl.textContent = JSON.stringify(step.output_data, null, 2);
+    if (step.output_data && step.output_data.message) {
+        resultMessageEl.textContent = step.output_data.message;
+        resultMessageEl.className = 'text-sm text-gray-700 dark:text-gray-300';
     } else {
-        outputDataEl.textContent = 'No hay datos de salida disponibles';
-        outputDataEl.className = 'text-xs text-gray-500 dark:text-gray-400';
+        resultMessageEl.textContent = 'No hay mensaje de resultado disponible';
+        resultMessageEl.className = 'text-sm text-gray-500 dark:text-gray-400 italic';
     }
 
     // Render logs

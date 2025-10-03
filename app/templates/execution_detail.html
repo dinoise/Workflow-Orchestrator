@@ -95,7 +95,7 @@
                 <!-- Step Details Card (Hidden by default) -->
                 <div id="step-details" class="hidden bg-white dark:bg-gray-800 shadow rounded-lg p-6">
                     <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">Paso <span id="detail-step-order"></span> - Detalles</h3>
+                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">Paso <span id="detail-step-order"></span> - <span id="detail-step-name"></span> </h3>
                         <button id="close-details" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -123,19 +123,11 @@
                             </div>
                         </div>
 
-                        <!-- Input Data -->
+                        <!-- Result Message -->
                         <div>
-                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Datos de Entrada</h4>
-                            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 max-h-64 overflow-auto">
-                                <pre id="detail-input-data" class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap"></pre>
-                            </div>
-                        </div>
-
-                        <!-- Output Data -->
-                        <div>
-                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Datos de Salida</h4>
-                            <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 max-h-64 overflow-auto">
-                                <pre id="detail-output-data" class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap"></pre>
+                            <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Resultado del Paso</h4>
+                            <div id="detail-result-message" class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 border border-blue-200 dark:border-gray-700 rounded-lg p-4 shadow-sm">
+                                <p class="text-sm text-gray-700 dark:text-gray-300"></p>
                             </div>
                         </div>
 
