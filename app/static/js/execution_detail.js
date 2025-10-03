@@ -77,6 +77,7 @@ let currentStream = null;
 // Fetch initial execution detail (complete data with images)
 async function fetchInitialData() {
     try {
+        console.log('=== FETCHING INITIAL DATA ===');
         showLoading();
         hideError();
 
@@ -87,16 +88,20 @@ async function fetchInitialData() {
             }
         });
 
+        console.log('Initial data response status:', response.status);
+
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
         const data = await response.json();
+        console.log('Initial data received:', data);
         executionData = data;
         updateUI(data);
         showContent();
 
         // Start SSE stream for updates
+        console.log('Starting SSE stream...');
         startSSEStream();
 
     } catch (error) {
@@ -110,8 +115,12 @@ async function startSSEStream() {
     let reader = null;
 
     try {
+        console.log('=== STARTING SSE STREAM ===');
+        console.log('Stream URL:', `/api/workflow-executions/${EXECUTION_ID}/stream`);
+
         // Cancel existing stream if any
         if (currentStream && currentStream.cancel) {
+            console.log('Cancelling existing stream...');
             await currentStream.cancel();
         }
 
@@ -122,11 +131,15 @@ async function startSSEStream() {
             }
         });
 
+        console.log('SSE response status:', response.status);
+        console.log('SSE response headers:', response.headers);
+
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
         reader = response.body.getReader();
+        console.log('Reader created successfully');
         const decoder = new TextDecoder();
         currentStream = {
             cancel: async () => {
@@ -158,7 +171,9 @@ async function startSSEStream() {
                 }
 
                 // Decode and add to buffer
-                buffer += decoder.decode(value, { stream: true });
+                const chunk = decoder.decode(value, { stream: true });
+                console.log('Received chunk:', chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''));
+                buffer += chunk;
 
                 // Process complete lines
                 const lines = buffer.split('\n');
