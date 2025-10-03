@@ -102,6 +102,13 @@ function renderExecutions(executions) {
         return;
     }
 
+    // Mapeo de estados inglés -> español
+    const statusTranslations = {
+        'failed': 'Fallido',
+        'completed': 'Completado',
+        'running': 'En ejecución'
+    };
+
     executions.forEach(execution => {
         const li = document.createElement('li');
         li.className = 'hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors';
@@ -110,6 +117,9 @@ function renderExecutions(executions) {
         const statusColor = statusColors[execution.execution_status] || 'bg-gray-100 text-gray-800';
         const progressPercentage = execution.progress_percentage || 0;
         const createdDate = new Date(execution.started_at).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
+        
+        // Traducir el estado
+        const translatedStatus = statusTranslations[execution.execution_status] || execution.execution_status;
 
         li.innerHTML = `
             <div class="px-6 py-4">
@@ -117,16 +127,13 @@ function renderExecutions(executions) {
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center space-x-3">
                             <p class="text-sm font-medium text-gray-900 dark:text-white">
-                                Ejecución #${execution.id}
+                                ${execution.external_reference_id ? `ID Oferta: ${execution.external_reference_id}` : `Ejecución #${execution.id}`}
                             </p>
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColor}">
-                                ${execution.execution_status}
+                                ${translatedStatus}
                             </span>
                         </div>
                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400">
-                            <span>ID de Flujo: ${execution.workflow_id}</span>
-                            ${execution.external_reference_id ? `<span class="mx-2">•</span><span>ID Oferta: ${execution.external_reference_id}</span>` : ''}
-                            <span class="mx-2">•</span>
                             <span>${createdDate}</span>
                         </div>
                         <div class="mt-2 flex items-center text-sm text-gray-500 dark:text-gray-400">
