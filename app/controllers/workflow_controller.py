@@ -52,7 +52,8 @@ class WorkflowController:
 
                     if first_load or current_update != last_update:
                         print(f"SSE: Sending update for execution {execution_id}, status: {execution['execution_status']}")
-                        yield f"data: {json.dumps(result)}\n\n"
+                        data = f"data: {json.dumps(result)}\n\n"
+                        yield data
                         last_update = current_update
                         first_load = False
 
@@ -61,7 +62,7 @@ class WorkflowController:
                         yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
                         break
 
-                    time.sleep(2)
+                    time.sleep(0.1)
 
                 except GeneratorExit:
                     print(f"SSE: Client disconnected from execution {execution_id}")
@@ -77,6 +78,7 @@ class WorkflowController:
         response = Response(generate(), mimetype='text/event-stream')
         response.headers['Cache-Control'] = 'no-cache'
         response.headers['X-Accel-Buffering'] = 'no'
+        response.headers['Connection'] = 'keep-alive'
         return response
 
     @staticmethod
