@@ -68,6 +68,9 @@ class BaseStepAction(ABC):
             return False, "Missing step_id in configuration"
         if self.step_order is None:
             return False, "Missing step_order in configuration"
+        
+        # Future implementation: Getting the self.step_config and validate 'requitered fields'
+
         return True, None
 
     def log_execution_start(self) -> None:

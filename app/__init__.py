@@ -3,7 +3,7 @@ from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 # App
-from config import current_config
+from core import current_config
 from extensions import db
 
 # Aux libraries
