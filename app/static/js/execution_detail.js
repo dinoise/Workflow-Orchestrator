@@ -77,7 +77,6 @@ let currentStream = null;
 // Fetch initial execution detail (complete data with images)
 async function fetchInitialData() {
     try {
-        console.log('=== FETCHING INITIAL DATA ===');
         showLoading();
         hideError();
 
@@ -88,14 +87,11 @@ async function fetchInitialData() {
             }
         });
 
-        console.log('Initial data response status:', response.status);
-
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
         const data = await response.json();
-        console.log('Initial data received:', data);
         executionData = data;
         updateUI(data);
         showContent();
@@ -104,7 +100,6 @@ async function fetchInitialData() {
 
         // Start SSE stream for updates
         if (execution_status !== "completed") {
-            console.log('Starting SSE stream...');
             startSSEStream();
         }
 
@@ -119,12 +114,9 @@ async function startSSEStream() {
     let reader = null;
 
     try {
-        console.log('=== STARTING SSE STREAM ===');
-        console.log('Stream URL:', `/api/workflow-executions/${EXECUTION_ID}/stream`);
-
         // Cancel existing stream if any
         if (currentStream && currentStream.cancel) {
-            console.log('Cancelling existing stream...');
+            console.info('Cancelling existing stream...');
             await currentStream.cancel();
         }
 
@@ -135,22 +127,19 @@ async function startSSEStream() {
             }
         });
 
-        console.log('SSE response status:', response.status);
-        console.log('SSE response headers:', response.headers);
-
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
 
         reader = response.body.getReader();
-        console.log('Reader created successfully');
+        console.info('Reader created successfully');
         const decoder = new TextDecoder();
         currentStream = {
             cancel: async () => {
                 try {
                     await reader.cancel();
                 } catch (e) {
-                    console.log('Stream already closed');
+                    console.warn('Stream already closed');
                 }
             }
         };
@@ -169,14 +158,14 @@ async function startSSEStream() {
                 const { value, done } = await reader.read();
 
                 if (done) {
-                    console.log('Stream completed normally');
+                    console.info('Stream completed normally');
                     hideLiveIndicator();
                     break;
                 }
 
                 // Decode and add to buffer
                 const chunk = decoder.decode(value, { stream: true });
-                console.log('Received chunk:', chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''));
+                console.info('Received chunk:', chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''));
                 buffer += chunk;
 
                 // Process complete lines
@@ -194,11 +183,9 @@ async function startSSEStream() {
                         const jsonStr = line.substring(6).trim();
                         const data = JSON.parse(jsonStr);
 
-                        console.log('SSE data received:', data);
-
                         // Check if execution finished
                         if (data.status === 'finished') {
-                            console.log('Execution finished');
+                            console.info('Execution finished');
                             // Merge with existing data to keep images
                             mergeExecutionData(data.data);
                             updateUIFromSSE(data.data);
@@ -208,7 +195,7 @@ async function startSSEStream() {
                         }
 
                         if (data.status === 'timeout') {
-                            console.log('SSE timeout');
+                            console.warn('SSE timeout');
                             hideLiveIndicator();
                             streamFinished = true;
                             break;
@@ -223,7 +210,7 @@ async function startSSEStream() {
                         }
 
                         // Normal update - merge with existing data
-                        console.log('Normal update received');
+                        console.info('Normal update received');
                         mergeExecutionData(data);
                         updateUIFromSSE(data);
 
@@ -237,7 +224,7 @@ async function startSSEStream() {
             } catch (readError) {
                 // Check if it's a cancellation or real error
                 if (readError.name === 'AbortError' || readError.message.includes('cancel')) {
-                    console.log('Stream was cancelled');
+                    console.warn('Stream was cancelled');
                     break;
                 }
                 throw readError; // Re-throw if it's a real error
@@ -259,7 +246,7 @@ async function startSSEStream() {
                 showError(error.message);
             }
         } else {
-            console.log('Stream cancelled, ignoring error');
+            console.warn('Stream cancelled, ignoring error');
         }
     } finally {
         currentStream = null;
@@ -295,7 +282,6 @@ function mergeExecutionData(sseData) {
 
 // Update UI with new data (initial load - includes images)
 function updateUI(data) {
-    console.log('Updating UI with data:', data); // Debug
     renderExecutionInfo(data.execution);
     renderStepper(data.steps);
     renderMetadataTables(data.execution.execution_metadata);
@@ -313,8 +299,6 @@ function updateUI(data) {
 
 // Update UI from SSE data (excludes images, only status updates)
 function updateUIFromSSE(data) {
-    console.log('Updating UI from SSE:', data);
-
     // Update execution info (excluding images which were already loaded)
     renderExecutionInfoWithoutImages(data.execution);
 
@@ -354,10 +338,28 @@ function renderExecutionInfoWithoutImages(execution) {
     // DON'T update INE images - they were already loaded initially
 }
 
-// Cleanup on page unload
-window.addEventListener('beforeunload', () => {
+// Cleanup on page unload and visibility change
+function cleanupSSEConnection() {
+    console.info('Cleaning up SSE connection...');
     if (currentStream && currentStream.cancel) {
-        currentStream.cancel();
+        try {
+            currentStream.cancel();
+            currentStream = null;
+            console.info('SSE connection cancelled successfully');
+        } catch (e) {
+            console.error('Error cancelling SSE:', e);
+        }
+    }
+}
+
+window.addEventListener('beforeunload', cleanupSSEConnection);
+window.addEventListener('unload', cleanupSSEConnection);
+
+// Also cleanup when page becomes hidden (tab switch, minimize, etc)
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        console.info('Page hidden, keeping SSE connection active');
+        // Don't close on visibility change, only on actual unload
     }
 });
 

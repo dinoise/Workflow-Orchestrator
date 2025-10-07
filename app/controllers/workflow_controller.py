@@ -1,3 +1,4 @@
+import uuid
 import json
 import time
 import requests
@@ -39,59 +40,71 @@ class WorkflowController:
     @staticmethod
     def stream_execution(execution_id: int) -> Response:
         """Stream execution updates via Server-Sent Events - Lightweight version"""
+        stream_id = str(uuid.uuid4())[:8]  # Short unique ID for this stream
+
         @stream_with_context
         def generate():
+            print(f"SSE [{stream_id}]: New connection opened for execution {execution_id}")
+
             last_update = None
             iteration = 0
             max_iterations = 100
+            client_disconnected = False
 
-            while iteration < max_iterations:
-                iteration += 1
+            try:
+                while iteration < max_iterations and not client_disconnected:
+                    iteration += 1
 
-                try:
-                    print(f"SSE: Iteration {iteration} for execution {execution_id}")
-                    result = WorkflowService.get_execution_status_updates(execution_id)
-                    execution = result['execution']
-                    current_update = execution.get('updated_at')
+                    try:
+                        print(f"SSE [{stream_id}]: Iteration {iteration} for execution {execution_id}")
+                        result = WorkflowService.get_execution_status_updates(execution_id)
+                        execution = result['execution']
+                        current_update = execution.get('updated_at')
 
-                    print(f"result {result}")
+                        # Always send on first iteration, or when data changes
+                        should_send = (iteration == 1) or (current_update != last_update)
 
-                    # Always send on first iteration, or when data changes
-                    should_send = (iteration == 1) or (current_update != last_update)
+                        if should_send:
+                            print(f"SSE [{stream_id}]: Sending update for execution {execution_id}, status: {execution['execution_status']}")
+                            yield f"data: {json.dumps(result)}\n\n"
+                            last_update = current_update
+                        else:
+                            # Send heartbeat comment (SSE format: lines starting with : are ignored by client)
+                            # This helps detect client disconnections faster
+                            yield f": heartbeat {iteration}\n\n"
 
-                    print(f"should_send {should_send}")
+                        # Check if execution finished
+                        execution_status = execution['execution_status']
+                        if execution_status in ['completed', 'failed', 'cancelled', 'timeout']:
+                            print(f"SSE [{stream_id}]: Execution {execution_id} finished with status {execution['execution_status']}")
+                            yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
+                            break
 
-                    if should_send:
-                        print(f"SSE: Sending update for execution {execution_id}, status: {execution['execution_status']}")
-                        yield f"data: {json.dumps(result)}\n\n"
-                        last_update = current_update
+                        time.sleep(2)
 
-                    execution_status = execution['execution_status']
-                    print( f"execution_status {execution_status}" )
-
-                    # Check if execution finished
-                    if execution_status in ['completed', 'failed', 'cancelled', 'timeout']:
-                        print(f"SSE: Execution {execution_id} finished with status {execution['execution_status']}")
-                        yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
+                    except GeneratorExit:
+                        print(f"SSE [{stream_id}]: Client disconnected (GeneratorExit) from execution {execution_id}")
+                        client_disconnected = True
+                        break
+                    except (BrokenPipeError, ConnectionResetError, IOError) as e:
+                        print(f"SSE [{stream_id}]: Client connection lost (network error) from execution {execution_id}: {type(e).__name__}")
+                        client_disconnected = True
+                        break
+                    except Exception as e:
+                        print(f"SSE [{stream_id}] Error: {e}")
+                        import traceback
+                        traceback.print_exc()
+                        error_event = {"error": str(e), "status": "error"}
+                        yield f"data: {json.dumps(error_event)}\n\n"
                         break
 
-                    time.sleep(2)
+                # Timeout
+                if iteration >= max_iterations:
+                    print(f"SSE [{stream_id}]: Timeout for execution {execution_id}")
+                    yield f"data: {json.dumps({'status': 'timeout'})}\n\n"
 
-                except GeneratorExit:
-                    print(f"SSE: Client disconnected from execution {execution_id}")
-                    break
-                except Exception as e:
-                    print(f"SSE Error: {e}")
-                    import traceback
-                    traceback.print_exc()
-                    error_event = {"error": str(e), "status": "error"}
-                    yield f"data: {json.dumps(error_event)}\n\n"
-                    break
-
-            # Timeout
-            if iteration >= max_iterations:
-                print(f"SSE: Timeout for execution {execution_id}")
-                yield f"data: {json.dumps({'status': 'timeout'})}\n\n"
+            finally:
+                print(f"SSE [{stream_id}]: Connection closed for execution {execution_id}")
 
         response = Response(generate(), mimetype='text/event-stream')
         response.headers['Cache-Control'] = 'no-cache'
