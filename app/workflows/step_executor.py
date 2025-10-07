@@ -3,15 +3,15 @@ Step Executor
 
 Responsible for executing a single workflow step.
 """
-import logging
 from typing import Any
 
 from workflows.context import ExecutionContext, StepResult
 from workflows.actions import BaseStepAction, HTTPStepAction
 from workflows.handlers import ProgressHandler, WorkflowErrorHandler
 from services import WorkflowService
+from core import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class StepExecutor:

@@ -3,13 +3,13 @@ Workflow Error Handler
 
 Centralizes all error handling logic for workflow execution.
 """
-import logging
 from typing import Any
 
 from workflows.context import ExecutionContext, StepResult
 from services import WorkflowService
+from core import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class WorkflowErrorHandler:

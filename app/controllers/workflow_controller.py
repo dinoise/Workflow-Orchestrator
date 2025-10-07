@@ -2,7 +2,6 @@ import uuid
 import json
 import time
 import threading
-import logging
 
 from flask import jsonify, request, current_app, stream_with_context
 from http import HTTPStatus
@@ -10,8 +9,9 @@ from http import HTTPStatus
 from flask.wrappers import Response
 
 from services import WorkflowService
+from core import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 class WorkflowController:
 
@@ -25,7 +25,7 @@ class WorkflowController:
             result = WorkflowService.get_workflow_executions(page, per_page)
             return jsonify(result), HTTPStatus.OK
         except Exception as e:
-            print(e)
+            logger.exception(f"Error getting workflow executions: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
     @staticmethod
@@ -35,7 +35,7 @@ class WorkflowController:
             result = WorkflowService.get_execution_detail(execution_id)
             return jsonify(result), HTTPStatus.OK
         except Exception as e:
-            print(e)
+            logger.exception(f"Error getting execution detail for {execution_id}: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
     @staticmethod
@@ -156,38 +156,37 @@ class WorkflowController:
         try:
             workflow = WorkflowService.get_workflow_id()
         except Exception as e:
-            print(e)
+            logger.exception(f"Error getting workflow ID: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
         workflow_id: int = workflow["id"]
-        print(f"workflow_id {workflow_id}")
+        logger.debug(f"Starting workflow {workflow_id}")
 
         try:
             total_steps_dict = WorkflowService.get_workflow_total_steps(workflow_id)
         except Exception as e:
-            print(e)
+            logger.exception(f"Error getting workflow total steps: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
         total_steps = total_steps_dict["total_steps"]
-        print(f"total_steps {total_steps}")
+        logger.debug(f"Workflow has {total_steps} total steps")
 
         try:
             steps_order = WorkflowService.get_workflow_steps_order(workflow_id)
         except Exception as e:
-            print(e)
+            logger.exception(f"Error getting workflow steps order: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
-        print(f"steps_order {steps_order}")
+        logger.debug(f"Retrieved {len(steps_order)} steps in order")
 
         try:
             execution_info = WorkflowService.create_workflow_execution(workflow_id, total_steps, data)
         except Exception as e:
-            print(e)
+            logger.exception(f"Error creating workflow execution: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
-        print(f"execution_info {execution_info}")
         execution_id: int = execution_info["id"]
-        print(f"execution_id {execution_id}")
+        logger.info(f"Created workflow execution {execution_id} for workflow {workflow_id}")
 
         for step in steps_order:
             try:
@@ -195,7 +194,7 @@ class WorkflowController:
                 step_order: int = step["step_order"]
                 WorkflowService.create_step_execution(execution_id, step_id, step_order)
             except Exception as e:
-                print(e)
+                logger.exception(f"Error creating step execution for step {step_id}: {e}")
                 return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
 
         # Start workflow execution in background thread

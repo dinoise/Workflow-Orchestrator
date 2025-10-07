@@ -4,12 +4,10 @@ from flask import current_app
 # Timezone control
 from pytz import timezone
 
-# Tools for better logging
-from google.cloud import logging as cloud_logging
-from logging import getLogger, ERROR
+# Logging
+from core import get_logger
 
 # secretmanager: Library to retrieve secret variables within GCP.
-# storage: Library that allows access to GCP storage buckets.
 from google.cloud import secretmanager
 
 from os import getenv
@@ -28,29 +26,8 @@ Example:
 fecha_hora = datetime.now().astimezone(CDMX_TZ)
 """
 
-# Initialize Google Cloud Logging client
-LOG_CLIENT = cloud_logging.Client()
-"""
-Google Cloud Logging client.
-
-Description:
-------------
-This client is used to send logs from the application to the Google Cloud Logging explorer, 
-allowing centralized monitoring and visualization of event and error logs.
-"""
-LOG_CLIENT.setup_logging()  # Redirects Python logs to Google Cloud Logging
-
-# Configure the logger. This is used to create error logs within Google Cloud.
-LOGGER = getLogger()
-"""
-Python logger configured to report errors.
-
-Description:
-------------
-This variable uses Python’s `logging` module to create a logger that manages error logs.
-The logger is set to record only messages with `ERROR` level or higher.
-"""
-LOGGER.setLevel(ERROR)
+# Logger for this module
+logger = get_logger(__name__)
 
 # Initialize the Secrets client
 SECRET_CLIENT = secretmanager.SecretManagerServiceClient()
@@ -59,7 +36,7 @@ Google Cloud Secret Manager client.
 
 Description:
 ------------
-This client is used to access Google Cloud Secret Manager, allowing retrieval of secrets 
+This client is used to access Google Cloud Secret Manager, allowing retrieval of secrets
 such as passwords, tokens, and other credentials that need to be securely stored.
 """
 
@@ -85,11 +62,13 @@ def get_secret(secret_name: str, project_id: str | None = None, version: str = "
 
     name = f"projects/{project_id}/secrets/{secret_name}/versions/{version}"
     try:
+        logger.debug(f"Retrieving secret: {secret_name} from project: {project_id}")
         response = SECRET_CLIENT.access_secret_version(name=name)
+        logger.debug(f"Successfully retrieved secret: {secret_name}")
+        return response.payload.data.decode('UTF-8')
     except Exception as e:
-        print(f"Error retrieving the secret from GCP: {e}")
-        raise Exception(e)
-    return response.payload.data.decode('UTF-8')
+        logger.error(f"Error retrieving secret '{secret_name}' from GCP: {e}")
+        raise
 
 def format_payload_data(payload_data):
         formatted = {}

@@ -36,6 +36,11 @@ class Settings(BaseSettings):
         description="Flask environment (dev or prod)"
     )
 
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
+        default="INFO",
+        description="Logging level for the application"
+    )
+
     # ==================== Google Cloud Configuration ====================
     GOOGLE_CLOUD_PROJECT: str | None = Field(
         default=None,

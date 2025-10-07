@@ -5,13 +5,13 @@ This module implements HTTP-based workflow steps, primarily for n8n integration.
 """
 import time
 import requests
-import logging
 from typing import Any
 
 from workflows.actions.base_action import BaseStepAction
 from workflows.context import ExecutionContext, StepResult
+from core import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class HTTPStepAction(BaseStepAction):

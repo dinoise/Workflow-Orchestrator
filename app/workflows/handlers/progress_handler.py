@@ -3,11 +3,11 @@ Workflow Progress Handler
 
 Handles progress tracking and updates for workflow execution.
 """
-import logging
 from workflows.context import ExecutionContext, StepResult
 from services import WorkflowService
+from core import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class ProgressHandler:

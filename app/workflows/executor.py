@@ -3,7 +3,6 @@ Workflow Executor
 
 Main orchestrator for workflow execution.
 """
-import logging
 from typing import Any
 
 from workflows.context import StepResult
@@ -11,8 +10,9 @@ from workflows.context import ExecutionContext
 from workflows.step_executor import StepExecutor
 from workflows.handlers import ProgressHandler, WorkflowErrorHandler
 from services import WorkflowService
+from core import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class WorkflowExecutor:
