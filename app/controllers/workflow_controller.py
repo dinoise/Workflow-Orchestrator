@@ -56,7 +56,7 @@ class WorkflowController:
                     iteration += 1
 
                     try:
-                        print(f"SSE [{stream_id}]: Iteration {iteration} for execution {execution_id}")
+                        # print(f"SSE [{stream_id}]: Iteration {iteration} for execution {execution_id}")
                         result = WorkflowService.get_execution_status_updates(execution_id)
                         execution = result['execution']
                         current_update = execution.get('updated_at')
@@ -80,7 +80,7 @@ class WorkflowController:
                             yield f"data: {json.dumps({'status': 'finished', 'data': result})}\n\n"
                             break
 
-                        time.sleep(2)
+                        time.sleep(0.5)
 
                     except GeneratorExit:
                         print(f"SSE [{stream_id}]: Client disconnected (GeneratorExit) from execution {execution_id}")

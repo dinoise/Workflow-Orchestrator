@@ -132,7 +132,6 @@ async function startSSEStream() {
         }
 
         reader = response.body.getReader();
-        console.info('Reader created successfully');
         const decoder = new TextDecoder();
         currentStream = {
             cancel: async () => {
@@ -165,7 +164,6 @@ async function startSSEStream() {
 
                 // Decode and add to buffer
                 const chunk = decoder.decode(value, { stream: true });
-                console.info('Received chunk:', chunk.substring(0, 100) + (chunk.length > 100 ? '...' : ''));
                 buffer += chunk;
 
                 // Process complete lines
