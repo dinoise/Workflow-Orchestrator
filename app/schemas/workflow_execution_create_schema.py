@@ -10,6 +10,7 @@ class WorkflowExecutionCreateSchema(Schema):
     completed_steps = fields.Integer()
     failed_steps = fields.Integer()
     created_at = fields.DateTime()
+    updated_at = fields.DateTime()
     started_at = fields.DateTime()
     created_by = fields.String()
     execution_metadata = fields.Dict()
