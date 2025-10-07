@@ -63,19 +63,27 @@ This client is used to access Google Cloud Secret Manager, allowing retrieval of
 such as passwords, tokens, and other credentials that need to be securely stored.
 """
 
-def get_secret(secret_name: str) -> str:
+def get_secret(secret_name: str, project_id: str | None = None, version: str = "latest") -> str:
     """
     Retrieves the value of a secret stored in Google Cloud Secret Manager.
 
     Args:
-        secret_name (str):Name of the secret in Google Cloud Secret Manager.
+        secret_name (str): Name of the secret in Google Cloud Secret Manager.
+        project_id (str | None): GCP Project ID. If None, tries to get from environment.
 
     Returns:
         str: Value of the requested secret.
-    """
 
-    project_id = getenv("GOOGLE_CLOUD_PROJECT")
-    name = f"projects/{project_id}/secrets/{secret_name}/versions/latest"
+    Raises:
+        Exception: If project_id is not provided and cannot be determined from environment.
+    """
+    if project_id is None:
+        project_id = getenv("GOOGLE_CLOUD_PROJECT")
+
+    if not project_id:
+        raise Exception("GOOGLE_CLOUD_PROJECT not set. Cannot access Secret Manager.")
+
+    name = f"projects/{project_id}/secrets/{secret_name}/versions/{version}"
     try:
         response = SECRET_CLIENT.access_secret_version(name=name)
     except Exception as e:

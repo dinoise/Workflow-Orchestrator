@@ -1,3 +1,3 @@
-from .config import current_config
+from .config import settings
 
-__all__: list[str] = ["current_config"]
+__all__: list[str] = ["settings"]

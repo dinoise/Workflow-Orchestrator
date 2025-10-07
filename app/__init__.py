@@ -3,7 +3,7 @@ from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 # App
-from core import current_config
+from core import settings
 from extensions import db
 
 # Aux libraries
@@ -13,16 +13,23 @@ from utils import get_secret
 
 def create_app() -> Flask:
     app = Flask(__name__)
-    app.config.from_object( current_config )
+
+    # Note: With Pydantic Settings, we don't use app.config.from_object()
+    # Instead, we access settings directly as a singleton
+    # But we can still copy some values to app.config if needed for Flask compatibility
+    app.config['FLASK_ENV'] = settings.FLASK_ENV
+    app.config['PROJECT_ID'] = settings.GOOGLE_CLOUD_PROJECT
 
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-        # Configuración para MySQL
-    DB_HOST = get_secret( app.config.get("MYSQL_HOST") )
-    DB_PORT = get_secret( app.config.get("MYSQL_PORT") )
-    DB_USER = get_secret( app.config.get("MYSQL_USER") )
-    DB_PASSWORD = get_secret( app.config.get("MYSQL_PASSWORD") )
-    DB_NAME = get_secret( app.config.get("MYSQL_NAME") )
+    # Configuración para MySQL
+    # settings.MYSQL_* are SECRET NAMES, we retrieve actual values from Secret Manager
+    project_id = settings.GOOGLE_CLOUD_PROJECT
+    DB_HOST = get_secret(settings.MYSQL_HOST, project_id)
+    DB_PORT = get_secret(settings.MYSQL_PORT, project_id)
+    DB_USER = get_secret(settings.MYSQL_USER, project_id)
+    DB_PASSWORD = get_secret(settings.MYSQL_PASSWORD, project_id)
+    DB_NAME = get_secret(settings.MYSQL_NAME, project_id)
 
     encoded_password = quote_plus(DB_PASSWORD)
 
