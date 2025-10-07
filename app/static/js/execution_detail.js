@@ -552,7 +552,7 @@ function renderStepper(steps) {
                 <span class="flex items-center justify-center w-10 h-10 bg-gray-100 dark:bg-gray-700 rounded-full lg:h-12 lg:w-12 shrink-0">
                     ${stepIcon}
                 </span>
-                <span class="mt-2 text-xs font-medium text-center max-w-[80px] truncate" title="${step.step_name || `Paso ${step.step_order}`}">${step.step_name || `Paso ${step.step_order}`}</span>
+                <span class="mt-2 text-xs font-medium text-center max-w-[150px] truncate" title="${step.step_name || `Paso ${step.step_order}`}">${step.step_name || `Paso ${step.step_order}`}</span>
             </div>
             ${!isLast ? `<div class="w-full bg-gray-200 dark:bg-gray-700 h-0.5 mx-4"></div>` : ''}
         `;
