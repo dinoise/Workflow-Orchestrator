@@ -100,9 +100,13 @@ async function fetchInitialData() {
         updateUI(data);
         showContent();
 
+        execution_status = data.execution.execution_status
+
         // Start SSE stream for updates
-        console.log('Starting SSE stream...');
-        startSSEStream();
+        if (execution_status !== "completed") {
+            console.log('Starting SSE stream...');
+            startSSEStream();
+        }
 
     } catch (error) {
         console.error('Error fetching initial data:', error);

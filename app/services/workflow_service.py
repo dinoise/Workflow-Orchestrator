@@ -303,6 +303,14 @@ class WorkflowService:
     def get_execution_status_updates(execution_id: int) -> dict[str, Any]:
         """Get only changing data for SSE streaming - excludes large static metadata"""
 
+        # CRITICAL: Set isolation level to READ COMMITTED to avoid stale reads
+        # This ensures each query sees the latest committed data
+        # Reference: https://stackoverflow.com/questions/23797262/sqlalchemy-always-returning-the-same-data
+        db.session.connection(execution_options={'isolation_level': 'READ COMMITTED'})
+
+        # Force a fresh query by expiring all cached objects
+        # db.session.expire_all()
+
         # Get execution with only necessary fields
         execution = WorkflowExecutions.query.filter(
             WorkflowExecutions.id == execution_id
