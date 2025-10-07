@@ -46,7 +46,7 @@ class WorkflowController:
         def generate():
             print(f"SSE [{stream_id}]: New connection opened for execution {execution_id}")
 
-            last_update = None
+            last_steps_hash = None
             iteration = 0
             max_iterations = 100
             client_disconnected = False
@@ -59,15 +59,23 @@ class WorkflowController:
                         # print(f"SSE [{stream_id}]: Iteration {iteration} for execution {execution_id}")
                         result = WorkflowService.get_execution_status_updates(execution_id)
                         execution = result['execution']
-                        current_update = execution.get('updated_at')
+                        steps = result['steps']
 
-                        # Always send on first iteration, or when data changes
-                        should_send = (iteration == 1) or (current_update != last_update)
+                        # Create a hash of all step statuses to detect ANY step change
+                        # This is more reliable than execution.updated_at for detecting step updates
+                        steps_status_string = '|'.join([
+                            f"{s['step_execution']['step_order']}:{s['step_execution']['execution_status']}"
+                            for s in steps
+                        ])
+                        current_steps_hash = hash(steps_status_string)
+
+                        # Always send on first iteration, or when steps change
+                        should_send = (iteration == 1) or (current_steps_hash != last_steps_hash)
 
                         if should_send:
-                            print(f"SSE [{stream_id}]: Sending update for execution {execution_id}, status: {execution['execution_status']}")
+                            print(f"SSE [{stream_id}]: Sending update for execution {execution_id}, status: {execution['execution_status']}, steps_hash: {current_steps_hash}")
                             yield f"data: {json.dumps(result)}\n\n"
-                            last_update = current_update
+                            last_steps_hash = current_steps_hash
                         else:
                             # Send heartbeat comment (SSE format: lines starting with : are ignored by client)
                             # This helps detect client disconnections faster
