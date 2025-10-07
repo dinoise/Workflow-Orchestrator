@@ -99,7 +99,7 @@ async function fetchInitialData() {
         execution_status = data.execution.execution_status
 
         // Start SSE stream for updates
-        if (execution_status !== "completed") {
+        if (execution_status === "running") {
             startSSEStream();
         }
 
