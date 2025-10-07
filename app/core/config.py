@@ -50,40 +50,50 @@ class Settings(BaseSettings):
     # ==================== MySQL Secret Names (Google Cloud Secret Manager) ====================
     # IMPORTANT: These are SECRET NAMES, not actual values
     # They reference secrets stored in Google Cloud Secret Manager
+    # Defaults are provided to avoid needing them in .env
 
     MYSQL_IP_PRIVATE: str = Field(
+        default="MYSQL_IP_PRIVATE",
         description="Secret name for private MySQL IP (used in Cloud Run)"
     )
 
     MYSQL_IP_PUBLIC: str = Field(
+        default="MYSQL_IP_PUBLIC",
         description="Secret name for public MySQL IP (used in local development)"
     )
 
     MYSQL_PORT: str = Field(
+        default="MYSQL_PORT",
         description="Secret name for MySQL port"
     )
 
     MYSQL_USR_MK_WORKFLOWS_DEV: str = Field(
+        default="MYSQL_USR_MK_WORKFLOWS_DEV",
         description="Secret name for MySQL user in DEV environment"
     )
 
     MYSQL_PASS_MK_WORKFLOWS_DEV: str = Field(
+        default="MYSQL_PASS_MK_WORKFLOWS_DEV",
         description="Secret name for MySQL password in DEV environment"
     )
 
     MYSQL_DB_WORKFLOWS_DEV: str = Field(
+        default="MYSQL_DB_WORKFLOWS_DEV",
         description="Secret name for MySQL database name in DEV environment"
     )
 
     MYSQL_USR_MK_WORKFLOWS_PROD: str = Field(
+        default="MYSQL_USR_MK_WORKFLOWS_PROD",
         description="Secret name for MySQL user in PROD environment"
     )
 
     MYSQL_PASS_MK_WORKFLOWS_PROD: str = Field(
+        default="MYSQL_PASS_MK_WORKFLOWS_PROD",
         description="Secret name for MySQL password in PROD environment"
     )
 
     MYSQL_DB_WORKFLOWS_PROD: str = Field(
+        default="MYSQL_DB_WORKFLOWS_PROD",
         description="Secret name for MySQL database name in PROD environment"
     )
 
