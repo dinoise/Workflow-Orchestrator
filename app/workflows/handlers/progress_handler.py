@@ -4,7 +4,7 @@ Workflow Progress Handler
 Handles progress tracking and updates for workflow execution.
 """
 from workflows.context import ExecutionContext, StepResult
-from services import WorkflowService
+from services import WorkflowServiceV2
 from core import get_logger
 
 logger = get_logger(__name__)
@@ -17,14 +17,18 @@ class ProgressHandler:
     This handler centralizes progress calculation and database updates.
     """
 
-    def __init__(self, service: WorkflowService | None = None):
+    def __init__(self, service: WorkflowServiceV2 | None = None):
         """
         Initialize progress handler.
 
         Args:
             service: WorkflowService instance for database operations
         """
-        self.service = service or WorkflowService
+        # Service should be passed with dependency injection
+        if service is None:
+            from extensions import db
+            service = WorkflowServiceV2(db_session=db.session)
+        self.service = service
 
     def handle_step_success(
         self,

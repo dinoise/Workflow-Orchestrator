@@ -171,25 +171,33 @@ def failed_step_result():
 @pytest.fixture
 def mock_workflow_service(mocker):
     """
-    Create a mocked WorkflowService.
+    Create a mocked WorkflowServiceV2 instance.
+
+    This fixture mocks the WorkflowServiceV2 class so that when instantiated,
+    it returns a mock object with pre-configured methods.
 
     Usage:
         def test_something(mock_workflow_service):
+            # The mock is already configured as an instance
             mock_workflow_service.get_workflow_by_id.return_value = {...}
     """
-    # Patch where it's used, not where it's defined
-    service = mocker.patch('controllers.workflow_controller.WorkflowService')
+    # Create a mock instance
+    mock_instance = mocker.MagicMock()
 
-    # Default mock responses
-    service.get_workflow_id.return_value = {'id': 1}
-    service.get_workflow_total_steps.return_value = {'total_steps': 3}
-    service.get_workflow_steps_order.return_value = [
+    # Default mock responses for common methods
+    mock_instance.get_workflow_id.return_value = {'id': 1}
+    mock_instance.get_workflow_total_steps.return_value = {'total_steps': 3}
+    mock_instance.get_workflow_steps_order.return_value = [
         {'step_id': 1, 'step_order': 1},
         {'step_id': 2, 'step_order': 2},
         {'step_id': 3, 'step_order': 3}
     ]
 
-    return service
+    # Patch the class to return our mock instance when instantiated
+    mock_class = mocker.patch('controllers.workflow_controller.WorkflowServiceV2')
+    mock_class.return_value = mock_instance
+
+    return mock_instance
 
 
 @pytest.fixture
