@@ -8,7 +8,8 @@ from http import HTTPStatus
 
 from flask.wrappers import Response
 
-from services import WorkflowService
+from services import WorkflowServiceV2
+from extensions import db
 from core import get_logger
 
 logger = get_logger(__name__)
@@ -22,7 +23,8 @@ class WorkflowController:
             page = request.args.get('page', 1, type=int)
             per_page = request.args.get('per_page', 10, type=int)
 
-            result = WorkflowService.get_workflow_executions(page, per_page)
+            service = WorkflowServiceV2(db_session=db.session)
+            result = service.get_workflow_executions(page, per_page)
             return jsonify(result), HTTPStatus.OK
         except Exception as e:
             logger.exception(f"Error getting workflow executions: {e}")
@@ -32,7 +34,8 @@ class WorkflowController:
     def get_execution_detail(execution_id: int) -> tuple[Response, HTTPStatus]:
         """Get execution detail with steps and logs"""
         try:
-            result = WorkflowService.get_execution_detail(execution_id)
+            service = WorkflowServiceV2(db_session=db.session)
+            result = service.get_execution_detail(execution_id)
             return jsonify(result), HTTPStatus.OK
         except Exception as e:
             logger.exception(f"Error getting execution detail for {execution_id}: {e}")
@@ -58,7 +61,8 @@ class WorkflowController:
 
                     try:
                         # print(f"SSE [{stream_id}]: Iteration {iteration} for execution {execution_id}")
-                        result = WorkflowService.get_execution_status_updates(execution_id)
+                        service = WorkflowServiceV2(db_session=db.session)
+                        result = service.get_execution_status_updates(execution_id)
                         execution = result['execution']
                         steps = result['steps']
 
@@ -153,8 +157,11 @@ class WorkflowController:
 
         data: dict = request.get_json()
 
+        # Create service instance with dependency injection
+        service = WorkflowServiceV2(db_session=db.session)
+
         try:
-            workflow = WorkflowService.get_workflow_id()
+            workflow = service.get_workflow_id()
         except Exception as e:
             logger.exception(f"Error getting workflow ID: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
@@ -163,7 +170,7 @@ class WorkflowController:
         logger.debug(f"Starting workflow {workflow_id}")
 
         try:
-            total_steps_dict = WorkflowService.get_workflow_total_steps(workflow_id)
+            total_steps_dict = service.get_workflow_total_steps(workflow_id)
         except Exception as e:
             logger.exception(f"Error getting workflow total steps: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
@@ -172,7 +179,7 @@ class WorkflowController:
         logger.debug(f"Workflow has {total_steps} total steps")
 
         try:
-            steps_order = WorkflowService.get_workflow_steps_order(workflow_id)
+            steps_order = service.get_workflow_steps_order(workflow_id)
         except Exception as e:
             logger.exception(f"Error getting workflow steps order: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
@@ -180,7 +187,7 @@ class WorkflowController:
         logger.debug(f"Retrieved {len(steps_order)} steps in order")
 
         try:
-            execution_info = WorkflowService.create_workflow_execution(workflow_id, total_steps, data)
+            execution_info = service.create_workflow_execution(workflow_id, total_steps, data)
         except Exception as e:
             logger.exception(f"Error creating workflow execution: {e}")
             return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
@@ -192,7 +199,7 @@ class WorkflowController:
             try:
                 step_id: int = step["step_id"]
                 step_order: int = step["step_order"]
-                WorkflowService.create_step_execution(execution_id, step_id, step_order)
+                service.create_step_execution(execution_id, step_id, step_order)
             except Exception as e:
                 logger.exception(f"Error creating step execution for step {step_id}: {e}")
                 return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR

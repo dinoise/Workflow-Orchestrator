@@ -8,7 +8,7 @@ from typing import Any
 from workflows.context import ExecutionContext, StepResult
 from workflows.actions import BaseStepAction, HTTPStepAction
 from workflows.handlers import ProgressHandler, WorkflowErrorHandler
-from services import WorkflowService
+from services import WorkflowServiceV2
 from core import get_logger
 
 logger = get_logger(__name__)
@@ -27,7 +27,7 @@ class StepExecutor:
 
     def __init__(
         self,
-        service: WorkflowService | None = None,
+        service: WorkflowServiceV2 | None = None,
         progress_handler: ProgressHandler | None = None,
         error_handler: WorkflowErrorHandler | None = None
     ):
@@ -39,7 +39,11 @@ class StepExecutor:
             progress_handler: Handler for progress updates
             error_handler: Handler for error management
         """
-        self.service = service or WorkflowService
+        # Service should be passed with dependency injection
+        if service is None:
+            from extensions import db
+            service = WorkflowServiceV2(db_session=db.session)
+        self.service = service
         self.progress_handler = progress_handler or ProgressHandler(self.service)
         self.error_handler = error_handler or WorkflowErrorHandler(self.service)
 
