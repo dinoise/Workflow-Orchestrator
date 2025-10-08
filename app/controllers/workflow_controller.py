@@ -244,18 +244,16 @@ class WorkflowController:
         execution_id: int = execution_info["id"]
         logger.info(f"Created workflow execution {execution_id} for workflow {workflow_id}")
 
-        for step in steps_order:
-            try:
-                step_id: int = step["step_id"]
-                step_order: int = step["step_order"]
-                service.create_step_execution(execution_id, step_id, step_order)
-            except Exception as e:
-                logger.exception(f"Error creating step execution for step {step_id}: {e}")
-                error = ErrorResponse(
-                    error="Internal server error",
-                    status=HTTPStatus.INTERNAL_SERVER_ERROR
-                )
-                return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
+        # Create all step executions in a single transaction for better performance
+        try:
+            service.create_step_executions_bulk(execution_id, steps_order)
+        except Exception as e:
+            logger.exception(f"Error creating step executions: {e}")
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
         # Start workflow execution in background thread
         thread = threading.Thread(

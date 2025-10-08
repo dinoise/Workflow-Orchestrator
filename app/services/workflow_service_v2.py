@@ -303,6 +303,61 @@ class WorkflowServiceV2(BaseService):
             logger.exception(f"Error creating step execution: {e}")
             raise
 
+    def create_step_executions_bulk(
+        self,
+        execution_id: int,
+        steps_order: list[dict[str, Any]]
+    ) -> None:
+        """
+        Create multiple step executions in a single transaction for better performance.
+
+        Args:
+            execution_id: ID of the workflow execution
+            steps_order: List of dicts with step_id and step_order
+
+        Example:
+            ```
+            service = WorkflowServiceV2(db.session)
+            service.create_step_executions_bulk(
+                execution_id=1,
+                steps_order=[
+                    {'step_id': 1, 'step_order': 1},
+                    {'step_id': 2, 'step_order': 2}
+                ]
+            )
+            ```
+        """
+        try:
+            now = datetime.now(CDMX_TZ)
+            step_executions = []
+
+            for step in steps_order:
+                # Validate input using Pydantic schema
+                step_data = StepExecutionCreate(
+                    execution_id=execution_id,
+                    step_id=step['step_id'],
+                    step_order=step['step_order'],
+                    execution_status='pending'
+                )
+
+                # Create ORM model from validated Pydantic data
+                step_execution = StepExecutions(
+                    **step_data.model_dump(),
+                    started_at=now
+                )
+                step_executions.append(step_execution)
+
+            # Bulk add all step executions
+            self.db.add_all(step_executions)
+            self.commit()
+
+            logger.info(f"Created {len(step_executions)} step executions for execution {execution_id}")
+
+        except Exception as e:
+            self.rollback()
+            logger.exception(f"Error creating step executions in bulk: {e}")
+            raise
+
     def update_step_execution(
         self,
         execution_id: int,
