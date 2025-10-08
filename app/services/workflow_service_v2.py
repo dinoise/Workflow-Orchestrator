@@ -74,9 +74,11 @@ class WorkflowServiceV2(BaseService):
             Dict with workflow id
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             result = service.get_workflow_id()
             # {'id': 1}
+            ```
         """
         try:
             workflow = (
@@ -103,9 +105,11 @@ class WorkflowServiceV2(BaseService):
             Dict with total_steps count
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             result = service.get_workflow_total_steps(1)
             # {'total_steps': 5}
+            ```
         """
         try:
             result = (
@@ -135,9 +139,11 @@ class WorkflowServiceV2(BaseService):
             List of dicts with step_id and step_order
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             steps = service.get_workflow_steps_order(1)
             # [{'step_id': 1, 'step_order': 1}, {'step_id': 2, 'step_order': 2}]
+            ```
         """
         try:
             results = (
@@ -173,8 +179,10 @@ class WorkflowServiceV2(BaseService):
             Dict with step data using Pydantic schema
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             step = service.get_workflow_step_by_id(1)
+            ```
         """
         try:
             step = (
@@ -210,12 +218,14 @@ class WorkflowServiceV2(BaseService):
             Dict with created execution data
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             execution = service.create_workflow_execution(
                 workflow_id=1,
                 total_steps=5,
                 data={'id_oferta': 'ABC123', 'user_id': '456'}
             )
+            ```
         """
         try:
             execution = WorkflowExecutions(
@@ -512,6 +522,7 @@ class WorkflowServiceV2(BaseService):
             Dict with paginated results
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             result = service.get_workflow_executions(page=1, per_page=10)
             # {
@@ -523,6 +534,7 @@ class WorkflowServiceV2(BaseService):
             #     'has_next': True,
             #     'has_prev': False
             # }
+            ```
         """
         try:
             pagination = (
@@ -562,6 +574,7 @@ class WorkflowServiceV2(BaseService):
             Dict with execution, steps, and logs
 
         Example:
+            ```
             service = WorkflowServiceV2(db.session)
             detail = service.get_execution_detail(1)
             # {
@@ -573,6 +586,7 @@ class WorkflowServiceV2(BaseService):
             #         }
             #     ]
             # }
+            ```
         """
         try:
             # Get execution
