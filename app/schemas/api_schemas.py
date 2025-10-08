@@ -46,11 +46,24 @@ class WorkflowExecutionListResponse(BaseSchema):
     has_prev: bool
 
 
+class StepExecutionWithLogs(BaseSchema):
+    """
+    Schema for step execution with its logs.
+
+    Used in WorkflowExecutionDetailResponse to represent each step with its logs.
+    """
+    step_execution: dict  # StepExecutionResponse as dict (includes step_name)
+    logs: list[dict]      # List of StepExecutionLogResponse as dicts
+
+
 class WorkflowExecutionDetailResponse(BaseSchema):
-    """Schema for detailed workflow execution with steps and logs."""
-    execution: WorkflowExecutionResponse
-    steps: list[StepExecutionResponse]
-    logs: list[StepExecutionLogResponse]
+    """
+    Schema for detailed workflow execution with steps and logs.
+
+    Matches the structure returned by WorkflowServiceV2.get_execution_detail()
+    """
+    execution: dict  # WorkflowExecutionResponse as dict
+    steps: list[StepExecutionWithLogs]
 
 
 # ==================== Helper Responses ====================

@@ -15,6 +15,7 @@ from schemas import (
     WorkflowInitRequest,
     WorkflowInitResponse,
     WorkflowExecutionListResponse,
+    WorkflowExecutionDetailResponse,
     ErrorResponse
 )
 
@@ -49,7 +50,10 @@ class WorkflowController:
         try:
             service = WorkflowServiceV2(db_session=db.session)
             result = service.get_execution_detail(execution_id)
-            return jsonify(result), HTTPStatus.OK
+
+            # Validate response with Pydantic schema
+            validated_response = WorkflowExecutionDetailResponse(**result)
+            return jsonify(validated_response.model_dump(mode='json')), HTTPStatus.OK
         except Exception as e:
             logger.exception(f"Error getting execution detail for {execution_id}: {e}")
             error = ErrorResponse(
