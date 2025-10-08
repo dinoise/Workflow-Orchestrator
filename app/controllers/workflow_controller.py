@@ -52,7 +52,7 @@ class WorkflowController:
 
             last_steps_hash = None
             iteration = 0
-            max_iterations = 100
+            max_iterations = 500
             client_disconnected = False
 
             try:
