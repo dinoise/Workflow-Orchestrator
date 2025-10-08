@@ -7,8 +7,12 @@ gunicorn==23.0.0               # Production WSGI HTTP server for Flask apps
 ##########################
 # Google Cloud SDKs
 ##########################
-google-cloud-secret-manager==2.23.0 # Secret Manager client library
-google-cloud-logging==3.10.0        # Cloud Logging client library
+google-cloud-secret-manager==2.24.0 # Secret Manager client library
+google-cloud-logging==3.12.1        # Cloud Logging client library
+
+# Note: protobuf 5.29+ is required to fix Python 3.13 deprecation warnings
+# The google-cloud libraries above depend on protobuf, which will automatically
+# install version 5.29.5+ (compatible with Python 3.14)
 
 ##################
 # Utilities
@@ -34,3 +38,13 @@ pydantic-settings==2.7.1      # Settings management using Pydantic
 # Security
 ##################
 cryptography==44.0.3          # Cryptographic recipes and primitives
+
+##########################
+# Testing & Development
+##########################
+pytest==8.3.4                 # Testing framework
+pytest-cov==6.0.0             # Coverage plugin for pytest
+pytest-mock==3.14.0           # Mocking plugin for pytest
+pytest-flask==1.3.0           # Flask integration for pytest
+pytest-asyncio==0.24.0        # Async support for pytest
+httpx==0.28.1                 # HTTP client for testing (alternative to requests in tests)

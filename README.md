@@ -84,6 +84,201 @@ python app/main.py
 
 ---
 
+## 🧪 Testing
+
+### Ejecutar Tests
+
+```bash
+# Activar virtual environment
+source venv/bin/activate
+
+# Ejecutar todos los tests
+pytest
+
+# Ejecutar con salida verbose
+pytest -v
+
+# Ejecutar solo tests unitarios
+pytest tests/unit -v
+
+# Ejecutar solo tests de integración
+pytest tests/integration -v
+
+# Ejecutar solo tests de API
+pytest tests/api -v
+
+# Ejecutar con coverage
+pytest --cov=app --cov-report=html --cov-report=term
+
+# Abrir reporte de coverage en navegador
+open htmlcov/index.html
+```
+
+### Estructura de Tests
+
+```
+tests/
+├── conftest.py              # Fixtures compartidas y configuración
+├── unit/                    # Tests unitarios (rápidos, aislados)
+│   ├── test_context.py      # Tests de ExecutionContext y StepResult
+│   ├── test_executor.py     # Tests de WorkflowExecutor
+│   └── test_http_action.py  # Tests de HTTPStepAction
+├── integration/             # Tests de integración (múltiples componentes)
+│   └── test_workflow_execution.py
+└── api/                     # Tests de endpoints HTTP
+    └── test_workflow_endpoints.py
+```
+
+### Tipos de Tests
+
+#### Unit Tests (`tests/unit/`)
+**Propósito:** Testear componentes individuales de forma aislada.
+
+**Características:**
+- ⚡ Rápidos (< 1s cada uno)
+- 🔒 Aislados (no tocan DB real, no hacen HTTP requests)
+- 🎯 Específicos (una clase/función por test)
+
+**Ejemplo:**
+```python
+def test_progress_percentage_calculation(execution_context):
+    context = ExecutionContext(
+        execution_id=1,
+        workflow_id=1,
+        total_steps=4,
+        input_data={}
+    )
+
+    context.increment_completed()
+    assert context.progress_percentage == 25.0
+```
+
+#### Integration Tests (`tests/integration/`)
+**Propósito:** Testear interacción entre múltiples componentes.
+
+**Características:**
+- 🐌 Más lentos que unit tests
+- 🔗 Testean múltiples componentes juntos
+- 💾 Usan mocks parciales
+
+**Ejemplo:**
+```python
+def test_full_workflow_execution_success(mocker):
+    # Mock solo las partes externas (DB, HTTP)
+    mock_service = Mock()
+    mock_requests = mocker.patch('requests.post')
+
+    # Usa componentes reales
+    executor = WorkflowExecutor(service=mock_service)
+    executor.execute(context, steps_order)
+
+    # Verifica comportamiento end-to-end
+    assert context.completed_steps == 3
+```
+
+#### API Tests (`tests/api/`)
+**Propósito:** Testear endpoints HTTP.
+
+**Características:**
+- 🌐 Testean la capa HTTP completa
+- 📝 Verifican status codes, headers, response format
+- 🔐 Pueden testear autenticación
+
+**Ejemplo:**
+```python
+def test_init_flow_success(client, mock_workflow_service):
+    response = client.post(
+        '/api/trigger-workflow',
+        json={'data': 'test', 'id_oferta': 'test-123'},
+        headers={'Content-Type': 'application/json'}
+    )
+
+    assert response.status_code == 202
+    assert 'execution_id' in response.json
+```
+
+### Fixtures Disponibles
+
+Las fixtures están definidas en `tests/conftest.py`:
+
+```python
+# Configuración
+test_settings              # Settings de prueba
+app                        # Flask app para testing
+client                     # Test client HTTP
+
+# Workflows
+execution_context          # ExecutionContext básico
+successful_step_result     # StepResult exitoso
+failed_step_result         # StepResult fallido
+
+# Mocks
+mock_workflow_service      # WorkflowService mockeado
+mock_requests              # requests library mockeado
+```
+
+### Ejecutar Tests por Marker
+
+```bash
+# Solo unit tests
+pytest -m unit
+
+# Solo integration tests
+pytest -m integration
+
+# Solo API tests
+pytest -m api
+
+# Excluir slow tests
+pytest -m "not slow"
+```
+
+### Coverage Objetivo
+
+- 🎯 **Unit tests**: >80%
+- 🎯 **Integration tests**: >60%
+- 🎯 **API tests**: >70%
+- 🎯 **Overall**: >75%
+
+### Mejores Prácticas
+
+✅ **DO:**
+- Tests independientes (cada test puede ejecutarse solo)
+- Nombres descriptivos (`test_workflow_stops_on_step_failure`)
+- Estructura Arrange-Act-Assert
+- Un concepto por test
+- Usar fixtures para reutilizar setup
+- Mockear dependencias externas (DB, HTTP, filesystem)
+
+❌ **DON'T:**
+- Tests que dependen de otros
+- Hardcodear valores mágicos
+- Tests muy largos (partir en varios)
+- Modificar estado global
+- Ignorar tests que fallan
+
+### Solución de Problemas
+
+**Tests no se descubren:**
+```bash
+pytest --collect-only
+```
+
+**Import errors:**
+```bash
+export PYTHONPATH="${PYTHONPATH}:$(pwd)/app"
+pytest
+```
+
+**Ver más información:**
+```bash
+pytest -vv --tb=short
+```
+
+Para más detalles, ver [`TESTING_AND_ARCHITECTURE_GUIDE.md`](TESTING_AND_ARCHITECTURE_GUIDE.md).
+
+---
+
 ## 📁 Estructura del Proyecto
 
 ```
@@ -120,14 +315,23 @@ mk-srv-workflow-management/
 │   └── main.py                   # Application entry point
 ├── db/                           # Database scripts
 │   └── schema.sql
-├── tests/                        # Tests unitarios
-│   ├── test_executor.py
-│   └── test_actions.py
+├── tests/                        # ⭐ Suite completa de tests
+│   ├── conftest.py               # Fixtures compartidas
+│   ├── unit/                     # Tests unitarios (33 tests)
+│   │   ├── test_context.py       # ExecutionContext, StepResult
+│   │   ├── test_executor.py      # WorkflowExecutor
+│   │   └── test_http_action.py   # HTTPStepAction
+│   ├── integration/              # Tests de integración
+│   │   └── test_workflow_execution.py
+│   └── api/                      # Tests de endpoints HTTP
+│       └── test_workflow_endpoints.py
 ├── venv/                         # Virtual environment (no commitar)
 ├── .env                          # Variables de entorno (no commitar)
 ├── .env.example                  # Template de variables
 ├── .gitignore
+├── pytest.ini                    # Configuración de pytest
 ├── requirements.txt              # Dependencias Python
+├── TESTING_AND_ARCHITECTURE_GUIDE.md  # Guía completa de testing
 └── README.md                     # Este archivo
 ```
 
@@ -543,10 +747,21 @@ def test_step_execution():
 - Postman Collection: `Maxikash Workflows API`
 
 ### Recursos Externos
+
+**Arquitectura y Diseño:**
 - **Design Patterns**: Strategy, Chain of Responsibility
 - **SOLID Principles**: [Clean Code Blog](https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html)
 - **Python Type Hints**: [PEP 484](https://peps.python.org/pep-0484/)
 - **Dataclasses**: [PEP 557](https://peps.python.org/pep-0557/)
+
+**Frameworks y Librerías:**
 - **Flask**: [Official Docs](https://flask.palletsprojects.com/)
 - **SQLAlchemy**: [Official Docs](https://www.sqlalchemy.org/)
+- **Pydantic**: [Official Docs](https://docs.pydantic.dev/)
+
+**Testing:**
+- **Pytest**: [Official Docs](https://docs.pytest.org/)
+- **Pytest Best Practices**: [Good Practices](https://docs.pytest.org/en/stable/goodpractices.html)
+- **Pytest-Flask**: [Documentation](https://pytest-flask.readthedocs.io/)
+- **Pytest-Mock**: [Documentation](https://pytest-mock.readthedocs.io/)
 
