@@ -19,8 +19,8 @@ Usage:
     # Validate and exclude None values
     data_dict = data.model_dump(exclude_none=True)
 """
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, Field, ConfigDict, field_validator
+from typing import Optional, Any
 from datetime import datetime
 
 
@@ -81,6 +81,14 @@ class WorkflowExecutionCreate(WorkflowExecutionBase):
     execution_metadata: Optional[dict] = Field(default_factory=dict)
     created_by: Optional[str] = None
 
+    @field_validator('external_reference_id', mode='before')
+    @classmethod
+    def convert_external_reference_to_str(cls, v: Any) -> Optional[str]:
+        """Convert external_reference_id to string if it's not None."""
+        if v is None:
+            return v
+        return str(v)
+
 
 class WorkflowExecutionUpdate(BaseSchema):
     """Schema for updating a workflow execution."""
@@ -90,6 +98,9 @@ class WorkflowExecutionUpdate(BaseSchema):
     failed_steps: Optional[int] = Field(None, ge=0)
     skipped_steps: Optional[int] = Field(None, ge=0)
     execution_metadata: Optional[dict] = None
+    execution_time_ms: Optional[int] = Field(None, ge=0)
+    error_code: Optional[str] = None
+    error_message: Optional[str] = None
 
 
 class WorkflowExecutionResponse(WorkflowExecutionBase):
@@ -104,6 +115,14 @@ class WorkflowExecutionResponse(WorkflowExecutionBase):
     created_by: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator('external_reference_id', mode='before')
+    @classmethod
+    def convert_external_reference_to_str(cls, v: Any) -> Optional[str]:
+        """Convert external_reference_id to string if it's not None."""
+        if v is None:
+            return v
+        return str(v)
 
 
 # ==================== Step Execution Schemas ====================

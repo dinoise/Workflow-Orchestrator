@@ -33,8 +33,10 @@ from schemas import (
     # Pydantic schemas
     WorkflowResponse,
     WorkflowExecutionCreate,
+    WorkflowExecutionUpdate,
     WorkflowExecutionResponse,
     StepExecutionCreate,
+    StepExecutionUpdate,
     StepExecutionResponse,
     WorkflowStepResponse,
     StepExecutionLogCreate,
@@ -228,16 +230,24 @@ class WorkflowServiceV2(BaseService):
             ```
         """
         try:
-            execution = WorkflowExecutions(
+            # Validate input using Pydantic schema
+            execution_data = WorkflowExecutionCreate(
                 workflow_id=workflow_id,
-                external_reference_id=data.get('id_oferta'),
                 execution_status="running",
                 total_steps=total_steps,
                 completed_steps=0,
                 failed_steps=0,
-                started_at=datetime.now(CDMX_TZ),
-                created_by='system',
-                execution_metadata=data
+                skipped_steps=0,
+                progress_percentage=0.0,
+                external_reference_id=data.get('id_oferta'),
+                execution_metadata=data,
+                created_by='system'
+            )
+
+            # Create ORM model from validated Pydantic data
+            execution = WorkflowExecutions(
+                **execution_data.model_dump(exclude_none=True),
+                started_at=datetime.now(CDMX_TZ)
             )
 
             self.db.add(execution)
@@ -269,11 +279,17 @@ class WorkflowServiceV2(BaseService):
             Dict with created step execution data
         """
         try:
-            step_execution = StepExecutions(
+            # Validate input using Pydantic schema
+            step_data = StepExecutionCreate(
                 execution_id=execution_id,
                 step_id=step_id,
                 step_order=step_order,
-                execution_status='pending',
+                execution_status='pending'
+            )
+
+            # Create ORM model from validated Pydantic data
+            step_execution = StepExecutions(
+                **step_data.model_dump(),
                 started_at=datetime.now(CDMX_TZ)
             )
 
@@ -313,6 +329,16 @@ class WorkflowServiceV2(BaseService):
             Dict with updated step execution data
         """
         try:
+            # Validate input using Pydantic schema
+            update_data = StepExecutionUpdate(
+                execution_status=execution_status,
+                execution_time_ms=execution_time_ms,
+                n8n_execution_url=n8n_execution_url,
+                input_data=input_data,
+                output_data=output_data
+            )
+
+            # Fetch step execution
             step_execution = (
                 self.db.query(StepExecutions)
                 .filter(
@@ -322,7 +348,8 @@ class WorkflowServiceV2(BaseService):
                 .one()
             )
 
-            step_execution.execution_status = execution_status
+            # Update with validated data
+            step_execution.execution_status = update_data.execution_status
 
             # Set started_at when status changes to running
             if execution_status == 'running':
@@ -332,15 +359,9 @@ class WorkflowServiceV2(BaseService):
             if execution_status in ['success', 'failed', 'cancelled', 'timeout']:
                 step_execution.completed_at = datetime.now(CDMX_TZ)
 
-            # Update optional fields if provided
-            if execution_time_ms is not None:
-                step_execution.execution_time_ms = execution_time_ms
-            if n8n_execution_url is not None:
-                step_execution.n8n_execution_url = n8n_execution_url
-            if input_data is not None:
-                step_execution.input_data = input_data
-            if output_data is not None:
-                step_execution.output_data = output_data
+            # Update optional fields if provided (exclude_none to only set provided values)
+            for field, value in update_data.model_dump(exclude_none=True, exclude={'execution_status'}).items():
+                setattr(step_execution, field, value)
 
             self.commit()
 
@@ -381,29 +402,28 @@ class WorkflowServiceV2(BaseService):
             Dict with updated workflow execution data
         """
         try:
+            # Validate input using Pydantic schema
+            update_data = WorkflowExecutionUpdate(
+                execution_status=execution_status,
+                completed_steps=completed_steps,
+                failed_steps=failed_steps,
+                skipped_steps=skipped_steps,
+                execution_time_ms=execution_time_ms,
+                error_code=error_code,
+                error_message=error_message,
+                progress_percentage=progress_percentage
+            )
+
+            # Fetch execution
             execution = (
                 self.db.query(WorkflowExecutions)
                 .filter(WorkflowExecutions.id == execution_id)
                 .one()
             )
 
-            # Update fields if provided
-            if execution_status is not None:
-                execution.execution_status = execution_status
-            if completed_steps is not None:
-                execution.completed_steps = completed_steps
-            if failed_steps is not None:
-                execution.failed_steps = failed_steps
-            if skipped_steps is not None:
-                execution.skipped_steps = skipped_steps
-            if execution_time_ms is not None:
-                execution.execution_time_ms = execution_time_ms
-            if error_code is not None:
-                execution.error_code = error_code
-            if error_message is not None:
-                execution.error_message = error_message
-            if progress_percentage is not None:
-                execution.progress_percentage = progress_percentage
+            # Update with validated data (exclude_none to only set provided values)
+            for field, value in update_data.model_dump(exclude_none=True).items():
+                setattr(execution, field, value)
 
             # Set completed_at for terminal states
             if execution_status in ['completed', 'failed', 'cancelled', 'timeout']:
@@ -440,20 +460,29 @@ class WorkflowServiceV2(BaseService):
             Dict with created log entry
         """
         try:
-            # Get step_execution_id
+            # Validate input using Pydantic schema
+            log_data = StepExecutionLogCreate(
+                execution_id=execution_id,
+                step_order=step_order,
+                log_level=log_level,
+                log_message=log_message
+            )
+
+            # Get step_execution_id from validated data
             step_execution = (
                 self.db.query(StepExecutions)
                 .filter(
-                    StepExecutions.execution_id == execution_id,
-                    StepExecutions.step_order == step_order
+                    StepExecutions.execution_id == log_data.execution_id,
+                    StepExecutions.step_order == log_data.step_order
                 )
                 .one()
             )
 
+            # Create log with validated data
             log = StepExecutionLogs(
                 step_execution_id=step_execution.id,
-                log_level=log_level,
-                log_message=log_message
+                log_level=log_data.log_level,
+                log_message=log_data.log_message
             )
 
             self.db.add(log)
