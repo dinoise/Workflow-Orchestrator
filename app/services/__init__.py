@@ -1,7 +1,10 @@
-from services.workflow_service import WorkflowService
+"""
+Services Module
+
+Modern service layer using Pydantic for validation and dependency injection pattern.
+"""
 from services.workflow_service_v2 import WorkflowServiceV2
 
 __all__: list[str] = [
-    "WorkflowService",      # Legacy service with Marshmallow (deprecated)
-    "WorkflowServiceV2"     # Modern service with Pydantic (recommended)
+    "WorkflowServiceV2"
 ]

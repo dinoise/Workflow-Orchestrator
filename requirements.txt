@@ -30,7 +30,6 @@ pymysql==1.1.1                # MySQL client library (used with SQLAlchemy)
 ##########################
 # Serialization & Schema
 ##########################
-marshmallow-sqlalchemy==1.4.2 # Object serialization/deserialization with SQLAlchemy support
 pydantic==2.10.5              # Data validation using Python type annotations
 pydantic-settings==2.7.1      # Settings management using Pydantic
 
