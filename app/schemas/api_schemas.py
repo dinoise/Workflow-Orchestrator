@@ -32,11 +32,18 @@ class WorkflowInitResponse(BaseSchema):
 # ==================== Workflow Execution List/Detail ====================
 
 class WorkflowExecutionListResponse(BaseSchema):
-    """Schema for paginated workflow executions."""
-    executions: list[WorkflowExecutionResponse]
+    """
+    Schema for paginated workflow executions.
+
+    Matches the pagination format returned by WorkflowServiceV2.get_workflow_executions()
+    """
+    items: list[WorkflowExecutionResponse]
     total: int
-    page: int
+    pages: int
+    current_page: int
     per_page: int
+    has_next: bool
+    has_prev: bool
 
 
 class WorkflowExecutionDetailResponse(BaseSchema):

@@ -11,6 +11,12 @@ from flask.wrappers import Response
 from services import WorkflowServiceV2
 from extensions import db
 from core import get_logger
+from schemas import (
+    WorkflowInitRequest,
+    WorkflowInitResponse,
+    WorkflowExecutionListResponse,
+    ErrorResponse
+)
 
 logger = get_logger(__name__)
 
@@ -25,10 +31,17 @@ class WorkflowController:
 
             service = WorkflowServiceV2(db_session=db.session)
             result = service.get_workflow_executions(page, per_page)
-            return jsonify(result), HTTPStatus.OK
+
+            # Validate response with Pydantic schema
+            validated_response = WorkflowExecutionListResponse(**result)
+            return jsonify(validated_response.model_dump(mode='json')), HTTPStatus.OK
         except Exception as e:
             logger.exception(f"Error getting workflow executions: {e}")
-            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
     @staticmethod
     def get_execution_detail(execution_id: int) -> tuple[Response, HTTPStatus]:
@@ -39,7 +52,11 @@ class WorkflowController:
             return jsonify(result), HTTPStatus.OK
         except Exception as e:
             logger.exception(f"Error getting execution detail for {execution_id}: {e}")
-            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
     @staticmethod
     def stream_execution(execution_id: int) -> Response:
@@ -150,12 +167,24 @@ class WorkflowController:
     @staticmethod
     def init_flow() -> tuple[Response, HTTPStatus]:
         if not request.is_json:
-            return jsonify({
-                "status": HTTPStatus.BAD_REQUEST,
-                "error": "Request must be JSON"
-            }), HTTPStatus.BAD_REQUEST
+            error = ErrorResponse(
+                error="Request must be JSON",
+                status=HTTPStatus.BAD_REQUEST
+            )
+            return jsonify(error.model_dump()), HTTPStatus.BAD_REQUEST
 
-        data: dict = request.get_json()
+        # Validate input with Pydantic schema (WorkflowInitRequest accepts any JSON)
+        try:
+            request_data = WorkflowInitRequest(**request.get_json())
+            data: dict = request_data.model_dump()
+        except Exception as e:
+            logger.exception(f"Error validating request data: {e}")
+            error = ErrorResponse(
+                error="Invalid request data",
+                status=HTTPStatus.BAD_REQUEST,
+                details={"validation_error": str(e)}
+            )
+            return jsonify(error.model_dump()), HTTPStatus.BAD_REQUEST
 
         # Create service instance with dependency injection
         service = WorkflowServiceV2(db_session=db.session)
@@ -164,7 +193,11 @@ class WorkflowController:
             workflow = service.get_workflow_id()
         except Exception as e:
             logger.exception(f"Error getting workflow ID: {e}")
-            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
         workflow_id: int = workflow["id"]
         logger.debug(f"Starting workflow {workflow_id}")
@@ -173,7 +206,11 @@ class WorkflowController:
             total_steps_dict = service.get_workflow_total_steps(workflow_id)
         except Exception as e:
             logger.exception(f"Error getting workflow total steps: {e}")
-            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
         total_steps = total_steps_dict["total_steps"]
         logger.debug(f"Workflow has {total_steps} total steps")
@@ -182,7 +219,11 @@ class WorkflowController:
             steps_order = service.get_workflow_steps_order(workflow_id)
         except Exception as e:
             logger.exception(f"Error getting workflow steps order: {e}")
-            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
         logger.debug(f"Retrieved {len(steps_order)} steps in order")
 
@@ -190,7 +231,11 @@ class WorkflowController:
             execution_info = service.create_workflow_execution(workflow_id, total_steps, data)
         except Exception as e:
             logger.exception(f"Error creating workflow execution: {e}")
-            return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+            error = ErrorResponse(
+                error="Internal server error",
+                status=HTTPStatus.INTERNAL_SERVER_ERROR
+            )
+            return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
         execution_id: int = execution_info["id"]
         logger.info(f"Created workflow execution {execution_id} for workflow {workflow_id}")
@@ -202,7 +247,11 @@ class WorkflowController:
                 service.create_step_execution(execution_id, step_id, step_order)
             except Exception as e:
                 logger.exception(f"Error creating step execution for step {step_id}: {e}")
-                return jsonify({"error": "Internal server error"}), HTTPStatus.INTERNAL_SERVER_ERROR
+                error = ErrorResponse(
+                    error="Internal server error",
+                    status=HTTPStatus.INTERNAL_SERVER_ERROR
+                )
+                return jsonify(error.model_dump()), HTTPStatus.INTERNAL_SERVER_ERROR
 
         # Start workflow execution in background thread
         thread = threading.Thread(
@@ -213,7 +262,8 @@ class WorkflowController:
         thread.start()
 
         # Return immediately with execution info
-        return jsonify({
+        res = {
             "message": "Workflow execution started",
             "execution_id": execution_id
-        }), HTTPStatus.ACCEPTED
+        }
+        return jsonify( WorkflowInitResponse.model_validate(res).model_dump(mode='json') ), HTTPStatus.ACCEPTED
