@@ -16,7 +16,7 @@ Migration from WorkflowService to WorkflowServiceV2:
     service = WorkflowServiceV2(db_session=db.session)
     result = service.get_workflow_id()
 """
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, scoped_session
 from sqlalchemy import func
 from typing import Any, Optional
 from datetime import datetime
@@ -57,7 +57,7 @@ class WorkflowServiceV2(BaseService):
     Database operations use injected session for better testability.
     """
 
-    def __init__(self, db_session: Optional[Session] = None):
+    def __init__(self, db_session: Optional[scoped_session[Session]] = None):
         """
         Initialize service with database session.
 
