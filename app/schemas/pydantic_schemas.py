@@ -187,8 +187,6 @@ class StepExecutionLogResponse(BaseSchema):
 
 class WorkflowStepBase(BaseSchema):
     """Base workflow step schema."""
-    workflow_id: int
-    step_order: int = Field(ge=1)
     name: str = Field(..., min_length=1, max_length=255)
     description: Optional[str] = Field(None, max_length=1000)
 
@@ -196,8 +194,8 @@ class WorkflowStepBase(BaseSchema):
 class WorkflowStepCreate(WorkflowStepBase):
     """Schema for creating a workflow step."""
     n8n_workflow_url: str = Field(..., min_length=1)
-    timeout: int = Field(default=30, ge=1, le=300)
-    retry_count: int = Field(default=0, ge=0, le=5)
+    timeout_seconds: int = Field(default=300, ge=1, le=3600)
+    max_retry_attempts: int = Field(default=3, ge=0, le=10)
 
 
 class WorkflowStepUpdate(BaseSchema):
@@ -205,18 +203,28 @@ class WorkflowStepUpdate(BaseSchema):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     description: Optional[str] = Field(None, max_length=1000)
     n8n_workflow_url: Optional[str] = Field(None, min_length=1)
-    timeout: Optional[int] = Field(None, ge=1, le=300)
-    retry_count: Optional[int] = Field(None, ge=0, le=5)
+    timeout_seconds: Optional[int] = Field(None, ge=1, le=3600)
+    max_retry_attempts: Optional[int] = Field(None, ge=0, le=10)
 
 
 class WorkflowStepResponse(WorkflowStepBase):
-    """Schema for workflow step response."""
+    """
+    Schema for workflow step response.
+
+    Maps to WorkflowSteps model fields.
+    Note: This is the step catalog, not the step mapping.
+    For workflow-specific step info (workflow_id, step_order), use WorkflowStepMappingResponse.
+    """
     id: int
     n8n_workflow_url: str
-    timeout: int
-    retry_count: int
+    # Use field alias to map timeout_seconds -> timeout in output
+    timeout_seconds: int = Field(..., serialization_alias='timeout')
+    # Use field alias to map max_retry_attempts -> retry_count in output (for backward compatibility)
+    max_retry_attempts: int = Field(..., serialization_alias='retry_count')
     created_at: datetime
     updated_at: Optional[datetime] = None
+
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 
 # ==================== API Request/Response Schemas ====================

@@ -183,8 +183,8 @@ class WorkflowServiceV2(BaseService):
                 .one()
             )
 
-            # Use Pydantic for validation and serialization
-            return WorkflowStepResponse.model_validate(step).model_dump()
+            # Use Pydantic for validation and serialization with mode='json' for datetime serialization
+            return WorkflowStepResponse.model_validate(step).model_dump(mode='json')
 
         except Exception as e:
             logger.exception(f"Error getting workflow step {step_id}: {e}")
@@ -233,8 +233,8 @@ class WorkflowServiceV2(BaseService):
             self.db.add(execution)
             self.commit()
 
-            # Use Pydantic for response
-            return WorkflowExecutionResponse.model_validate(execution).model_dump()
+            # Use Pydantic for response with mode='json' for datetime serialization
+            return WorkflowExecutionResponse.model_validate(execution).model_dump(mode='json')
 
         except Exception as e:
             self.rollback()
@@ -270,7 +270,7 @@ class WorkflowServiceV2(BaseService):
             self.db.add(step_execution)
             self.commit()
 
-            return StepExecutionResponse.model_validate(step_execution).model_dump()
+            return StepExecutionResponse.model_validate(step_execution).model_dump(mode='json')
 
         except Exception as e:
             self.rollback()
@@ -334,7 +334,7 @@ class WorkflowServiceV2(BaseService):
 
             self.commit()
 
-            return StepExecutionResponse.model_validate(step_execution).model_dump()
+            return StepExecutionResponse.model_validate(step_execution).model_dump(mode='json')
 
         except Exception as e:
             self.rollback()
@@ -401,7 +401,7 @@ class WorkflowServiceV2(BaseService):
 
             self.commit()
 
-            return WorkflowExecutionResponse.model_validate(execution).model_dump()
+            return WorkflowExecutionResponse.model_validate(execution).model_dump(mode='json')
 
         except Exception as e:
             self.rollback()
@@ -449,7 +449,7 @@ class WorkflowServiceV2(BaseService):
             self.db.add(log)
             self.commit()
 
-            return StepExecutionLogResponse.model_validate(log).model_dump()
+            return StepExecutionLogResponse.model_validate(log).model_dump(mode='json')
 
         except Exception as e:
             self.rollback()
@@ -531,9 +531,9 @@ class WorkflowServiceV2(BaseService):
                 .paginate(page=page, per_page=per_page, error_out=False)
             )
 
-            # Convert to Pydantic models
+            # Convert to Pydantic models with mode='json' for datetime serialization
             items = [
-                WorkflowExecutionResponse.model_validate(item).model_dump()
+                WorkflowExecutionResponse.model_validate(item).model_dump(mode='json')
                 for item in pagination.items
             ]
 
@@ -601,19 +601,19 @@ class WorkflowServiceV2(BaseService):
                     .all()
                 )
 
-                step_data = StepExecutionResponse.model_validate(step_exec).model_dump()
+                step_data = StepExecutionResponse.model_validate(step_exec).model_dump(mode='json')
                 step_data['step_name'] = step_name
 
                 steps_with_logs.append({
                     'step_execution': step_data,
                     'logs': [
-                        StepExecutionLogResponse.model_validate(log).model_dump()
+                        StepExecutionLogResponse.model_validate(log).model_dump(mode='json')
                         for log in logs
                     ]
                 })
 
             return {
-                'execution': WorkflowExecutionResponse.model_validate(execution).model_dump(),
+                'execution': WorkflowExecutionResponse.model_validate(execution).model_dump(mode='json'),
                 'steps': steps_with_logs
             }
 
@@ -645,8 +645,8 @@ class WorkflowServiceV2(BaseService):
                 .one()
             )
 
-            # Serialize execution
-            execution_data = WorkflowExecutionResponse.model_validate(execution).model_dump()
+            # Serialize execution with mode='json' to convert datetime to ISO strings
+            execution_data = WorkflowExecutionResponse.model_validate(execution).model_dump(mode='json')
 
             # Remove large static data that doesn't change during execution
             if execution_data.get('execution_metadata'):
@@ -678,13 +678,13 @@ class WorkflowServiceV2(BaseService):
                     .all()
                 )
 
-                step_data = StepExecutionResponse.model_validate(step_exec).model_dump()
+                step_data = StepExecutionResponse.model_validate(step_exec).model_dump(mode='json')
                 step_data['step_name'] = step_name
 
                 steps_with_logs.append({
                     'step_execution': step_data,
                     'logs': [
-                        StepExecutionLogResponse.model_validate(log).model_dump()
+                        StepExecutionLogResponse.model_validate(log).model_dump(mode='json')
                         for log in logs
                     ]
                 })
