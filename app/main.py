@@ -12,4 +12,4 @@ if env == "prod":
     debug = False
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=int(environ.get('PORT', 8080)), threaded=True, debug=debug)
+    app.run(host='0.0.0.0', port=int(environ.get('PORT', 8080)), threaded=True, debug=debug, use_reloader=False)
