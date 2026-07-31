@@ -12,6 +12,7 @@ pip-selfcheck.json
 ####################
 __pycache__/
 *.py[cod]
+*.pyc
 *.pyo
 *.pyd
 *.so
@@ -20,6 +21,11 @@ __pycache__/
 dist/
 build/
 .cache/
+.mypy_cache/
+.ruff_cache/
+.dmypy.json
+dmypy.json
+.python-version
 
 ################
 # Environment Variables #
@@ -30,6 +36,8 @@ build/
 .env.development
 .env.production
 .env.test
+.env.backup
+local_settings.py
 
 ################
 # Databases #
@@ -70,12 +78,31 @@ jspm_packages/
 # Testing & Coverage #
 ####################
 .coverage
+.coverage.*
 htmlcov/
 .pytest_cache/
 test-reports/
 *.cover
 *.mo
 *.pot
+coverage.xml
+nosetests.xml
+.tox/
+.nox/
+.hypothesis/
+
+####################
+# Flask #
+####################
+instance/
+.webassets-cache
+flask_session/
+
+####################
+# Jupyter Notebook #
+####################
+.ipynb_checkpoints
+*.ipynb
 
 ####################
 # Documentation #
@@ -95,3 +122,15 @@ _site/
 ####################
 .DS_Store
 Thumbs.db
+desktop.ini
+
+####################
+# Temporary Files #
+####################
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+.#*

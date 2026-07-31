@@ -4,13 +4,11 @@ from flask import current_app
 # Timezone control
 from pytz import timezone
 
-# Tools for better logging
-from google.cloud import logging as cloud_logging
-from logging import getLogger, ERROR
+# Logging
+from core import get_logger
 
 # secretmanager: Library to retrieve secret variables within GCP.
-# storage: Library that allows access to GCP storage buckets.
-from google.cloud import secretmanager, bigquery
+from google.cloud import secretmanager
 
 from os import getenv
 
@@ -28,43 +26,8 @@ Example:
 fecha_hora = datetime.now().astimezone(CDMX_TZ)
 """
 
-BQ_CLIENT = bigquery.Client()
-"""
-BQ_CLIENT is an instance of `google.cloud.bigquery.Client` used to interact with Google BigQuery.
-
-This client allows executing queries, inserting data, managing datasets, and performing other 
-operations within a Google Cloud BigQuery project.
-
-Usage Example:
-```
-    query_job = BQ_CLIENT.query("SELECT * FROM dataset.table")
-    results = query_job.result()  # Fetch query results
-```
-"""
-
-# Initialize Google Cloud Logging client
-LOG_CLIENT = cloud_logging.Client()
-"""
-Google Cloud Logging client.
-
-Description:
-------------
-This client is used to send logs from the application to the Google Cloud Logging explorer, 
-allowing centralized monitoring and visualization of event and error logs.
-"""
-LOG_CLIENT.setup_logging()  # Redirects Python logs to Google Cloud Logging
-
-# Configure the logger. This is used to create error logs within Google Cloud.
-LOGGER = getLogger()
-"""
-Python logger configured to report errors.
-
-Description:
-------------
-This variable uses Python’s `logging` module to create a logger that manages error logs.
-The logger is set to record only messages with `ERROR` level or higher.
-"""
-LOGGER.setLevel(ERROR)
+# Logger for this module
+logger = get_logger(__name__)
 
 # Initialize the Secrets client
 SECRET_CLIENT = secretmanager.SecretManagerServiceClient()
@@ -73,29 +36,39 @@ Google Cloud Secret Manager client.
 
 Description:
 ------------
-This client is used to access Google Cloud Secret Manager, allowing retrieval of secrets 
+This client is used to access Google Cloud Secret Manager, allowing retrieval of secrets
 such as passwords, tokens, and other credentials that need to be securely stored.
 """
 
-def get_secret(secret_name: str) -> str:
+def get_secret(secret_name: str, project_id: str | None = None, version: str = "latest") -> str:
     """
     Retrieves the value of a secret stored in Google Cloud Secret Manager.
 
     Args:
-        secret_name (str):Name of the secret in Google Cloud Secret Manager.
+        secret_name (str): Name of the secret in Google Cloud Secret Manager.
+        project_id (str | None): GCP Project ID. If None, tries to get from environment.
 
     Returns:
         str: Value of the requested secret.
-    """
 
-    project_id = getenv("GOOGLE_CLOUD_PROJECT")
-    name = f"projects/{project_id}/secrets/{secret_name}/versions/latest"
+    Raises:
+        Exception: If project_id is not provided and cannot be determined from environment.
+    """
+    if project_id is None:
+        project_id = getenv("GOOGLE_CLOUD_PROJECT")
+
+    if not project_id:
+        raise Exception("GOOGLE_CLOUD_PROJECT not set. Cannot access Secret Manager.")
+
+    name = f"projects/{project_id}/secrets/{secret_name}/versions/{version}"
     try:
+        logger.debug(f"Retrieving secret: {secret_name} from project: {project_id}")
         response = SECRET_CLIENT.access_secret_version(name=name)
+        logger.debug(f"Successfully retrieved secret: {secret_name}")
+        return response.payload.data.decode('UTF-8')
     except Exception as e:
-        print(f"Error retrieving the secret from GCP: {e}")
-        raise Exception(e)
-    return response.payload.data.decode('UTF-8')
+        logger.error(f"Error retrieving secret '{secret_name}' from GCP: {e}")
+        raise
 
 def format_payload_data(payload_data):
         formatted = {}

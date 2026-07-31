@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de Ejecución</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+        const EXECUTION_ID = {{ execution_id }};
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors">
+    <div class="min-h-screen">
+        <!-- Header -->
+        <header class="bg-white dark:bg-gray-800 shadow sticky top-0 z-50">
+            <div class="max-w-full mx-auto px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <a href="/executions" class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </a>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Oferta: <span id="header-exec-reference"></span></h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="header-exec-status" class="px-3 py-1 rounded-full text-sm font-medium"></span>
+                    <span id="live-indicator" class="hidden px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 flex items-center gap-1">
+                        <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                        En vivo
+                    </span>
+                    <button id="theme-toggle" class="p-2 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">
+                        <svg id="theme-toggle-dark-icon" class="hidden w-5 h-5 text-gray-800" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                        </svg>
+                        <svg id="theme-toggle-light-icon" class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-full px-6 py-6">
+            <!-- Loading State -->
+            <div id="loading" class="text-center py-12">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400"></div>
+                <p class="mt-4 text-gray-600 dark:text-gray-400">Cargando detalles de ejecución...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error" class="hidden bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-400 rounded-lg p-4 mb-6">
+                <p class="font-medium">Error al cargar la ejecución</p>
+                <p id="error-message" class="text-sm mt-1"></p>
+            </div>
+
+            <!-- Content -->
+            <div id="content" class="hidden space-y-4">
+                <!-- Stepper - Full Width at Top -->
+                <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Progreso del Flujo</h3>
+                        <div class="flex gap-4 text-xs text-gray-500 dark:text-gray-400">
+                            <span>✓ <span id="exec-completed" class="font-medium"></span> Completados</span>
+                            <span>✗ <span id="exec-failed" class="font-medium text-red-600 dark:text-red-400"></span> Fallidos</span>
+                            <span>⊘ <span id="exec-skipped" class="font-medium"></span> Omitidos</span>
+                        </div>
+                    </div>
+                    <ol id="stepper" class="flex items-center w-full text-sm font-medium text-center text-gray-500 dark:text-gray-400">
+                        <!-- Steps will be dynamically inserted here -->
+                    </ol>
+                </div>
+
+                <!-- Main 3-Column Layout -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- Left Column - Summary Info (3 cols) -->
+                    <div class="lg:col-span-3 space-y-4">
+                        <!-- Execution Summary -->
+                        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4">
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-3">Resumen</h3>
+                            <div class="space-y-2 text-xs">
+                                <div>
+                                    <p class="text-gray-500 dark:text-gray-400">ID de Flujo</p>
+                                    <p id="exec-workflow-id" class="font-medium text-gray-900 dark:text-white"></p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500 dark:text-gray-400">Iniciado</p>
+                                    <p id="exec-started" class="font-medium text-gray-900 dark:text-white"></p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500 dark:text-gray-400">UUID del Flujo</p>
+                                    <p id="flow-uuid" class="font-mono text-gray-900 dark:text-white break-all">-</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500 dark:text-gray-400">Plazo Seleccionado</p>
+                                    <p id="selected-plazo" class="font-semibold text-green-600 dark:text-green-400">-</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Metadata Accordion -->
+                        <div class="bg-white dark:bg-gray-800 shadow rounded-lg overflow-hidden">
+                            <!-- User Data -->
+                            <div class="border-b border-gray-200 dark:border-gray-700">
+                                <button onclick="toggleAccordion('user-data')" class="w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 flex justify-between items-center">
+                                    <span>Datos del Usuario</span>
+                                    <svg id="user-data-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div id="user-data-content" class="hidden px-4 pb-3">
+                                    <div class="text-xs space-y-1" id="user-data-list">
+                                        <p class="text-gray-500 dark:text-gray-400">No hay datos</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Form Data -->
+                            <div class="border-b border-gray-200 dark:border-gray-700">
+                                <button onclick="toggleAccordion('form-data')" class="w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 flex justify-between items-center">
+                                    <span>Datos del Formulario</span>
+                                    <svg id="form-data-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div id="form-data-content" class="hidden px-4 pb-3">
+                                    <div class="text-xs space-y-1" id="form-data-list">
+                                        <p class="text-gray-500 dark:text-gray-400">No hay datos</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Offers -->
+                            <div>
+                                <button onclick="toggleAccordion('offers')" class="w-full px-4 py-3 text-left text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-gray-700 flex justify-between items-center">
+                                    <span>Ofertas Disponibles</span>
+                                    <svg id="offers-icon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                    </svg>
+                                </button>
+                                <div id="offers-content" class="hidden px-4 pb-3">
+                                    <div class="text-xs space-y-2" id="offers-list">
+                                        <p class="text-gray-500 dark:text-gray-400">No hay ofertas</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Center Column - Step Details (6 cols) -->
+                    <div class="lg:col-span-6">
+                        <div id="step-details" class="bg-white dark:bg-gray-800 shadow rounded-lg p-6">
+                            <div class="text-center py-8 text-gray-500 dark:text-gray-400" id="no-step-selected">
+                                <svg class="w-16 h-16 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <p>Selecciona un paso del flujo para ver sus detalles</p>
+                            </div>
+
+                            <div id="step-details-content" class="hidden">
+                                <div class="flex justify-between items-start mb-6">
+                                    <div>
+                                        <h3 class="text-xl font-bold text-gray-900 dark:text-white">
+                                            Paso <span id="detail-step-order"></span> - <span id="detail-step-name"></span>
+                                        </h3>
+                                        <span id="detail-status" class="inline-block px-2 py-1 rounded text-xs font-medium mt-2"></span>
+                                    </div>
+                                    <button id="close-details" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <!-- Step Info Grid -->
+                                    <div class="grid grid-cols-3 gap-4 text-sm bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
+                                        <div>
+                                            <p class="text-gray-500 dark:text-gray-400 text-xs">Tiempo de Ejecución</p>
+                                            <p id="detail-execution-time" class="font-medium text-gray-900 dark:text-white"></p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-500 dark:text-gray-400 text-xs">Iniciado</p>
+                                            <p id="detail-started-at" class="font-medium text-gray-900 dark:text-white"></p>
+                                        </div>
+                                        <div>
+                                            <p class="text-gray-500 dark:text-gray-400 text-xs">Completado</p>
+                                            <p id="detail-completed-at" class="font-medium text-gray-900 dark:text-white"></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Result Message -->
+                                    <div>
+                                        <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Resultado</h4>
+                                        <div id="detail-result-message" class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-900 dark:to-gray-800 border border-blue-200 dark:border-gray-700 rounded-lg p-4">
+                                            <p class="text-sm text-gray-700 dark:text-gray-300"></p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Logs -->
+                                    <div>
+                                        <h4 class="font-semibold text-gray-900 dark:text-white mb-2">Registros</h4>
+                                        <div id="step-logs" class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4 max-h-64 overflow-y-auto space-y-2">
+                                            <!-- Logs will be inserted here -->
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column - INE Images (3 cols) -->
+                    <div class="lg:col-span-3">
+                        <div class="bg-white dark:bg-gray-800 shadow rounded-lg p-4 sticky top-24">
+                            <h3 class="text-sm font-bold text-gray-900 dark:text-white mb-3">Documentos INE</h3>
+
+                            <!-- INE Front -->
+                            <div class="mb-4">
+                                <h4 class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Frente</h4>
+                                <div id="ine-front-container" class="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-auto border border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 transition-colors max-h-64" onclick="openImageModal('front')">
+                                    <img id="ine-front-image" class="w-full h-auto hidden" alt="INE Frente">
+                                    <div id="ine-front-placeholder" class="flex items-center justify-center h-32">
+                                        <p class="text-gray-500 dark:text-gray-400 text-xs">No disponible</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- INE Back -->
+                            <div>
+                                <h4 class="text-xs font-semibold text-gray-700 dark:text-gray-300 mb-2">Reverso</h4>
+                                <div id="ine-back-container" class="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-700 dark:to-gray-800 rounded-lg overflow-auto border border-gray-300 dark:border-gray-600 cursor-pointer hover:border-blue-500 transition-colors max-h-64" onclick="openImageModal('back')">
+                                    <img id="ine-back-image" class="w-full h-auto hidden" alt="INE Reverso">
+                                    <div id="ine-back-placeholder" class="flex items-center justify-center h-32">
+                                        <p class="text-gray-500 dark:text-gray-400 text-xs">No disponible</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Hint text -->
+                            <p class="text-xs text-gray-500 dark:text-gray-400 text-center mt-3 italic">Click para ampliar</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="image-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4" onclick="closeImageModal()">
+        <div class="relative max-w-4xl max-h-full">
+            <img id="modal-image" class="max-w-full max-h-screen rounded-lg" alt="INE">
+            <button onclick="closeImageModal()" class="absolute top-4 right-4 text-white hover:text-gray-300">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/execution_detail.js') }}"></script>
+</body>
+</html>
