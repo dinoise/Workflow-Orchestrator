@@ -1,8 +1,8 @@
-# Maxikash - Workflow Management Service
+# Workflow Management Service
 
 ## 📋 Descripción
 
-Sistema de gestión y ejecución de workflows para el ecosistema Maxikash. Implementa una arquitectura modular y extensible basada en principios SOLID para la orquestación de flujos de trabajo con integración a n8n.
+Sistema de gestión y ejecución de workflows. Implementa una arquitectura modular y extensible basada en principios SOLID para la orquestación de flujos de trabajo con integración a n8n.
 
 **Proyecto Privado - Uso Corporativo Interno**
 
@@ -742,9 +742,9 @@ def test_step_execution():
 ## 📚 Referencias
 
 ### Documentación Interna
-- Confluence: `Maxikash/Workflows`
+- Confluence: `Workflows`
 - API Docs: `/api/docs` (cuando esté implementado)
-- Postman Collection: `Maxikash Workflows API`
+- Postman Collection: `Workflows API`
 
 ### Recursos Externos
 
